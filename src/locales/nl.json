@@ -891,7 +891,8 @@
   "Removing an account only forgets it in Ruby. It stays signed in everywhere else.": "Een account verwijderen vergeet het alleen in Ruby. Het blijft overal elders ingelogd.",
   "Rename": "Hernoemen",
   "Renamed.": "Hernoemd.",
-  "Replaces Roblox's default sky. Games with their own sky keep theirs.": "Vervangt de standaardlucht van Roblox. Games met een eigen lucht houden die.",
+  "Only changes Roblox's default sky. Games with their own sky, like RIVALS, won't show it.": "Verandert alleen de standaardlucht van Roblox. Games met een eigen lucht, zoals RIVALS, tonen hem niet.",
+  "Some Roblox files couldn't be changed. Close Roblox and Ruby will try again.": "Sommige Roblox-bestanden konden niet worden gewijzigd. Sluit Roblox, dan probeert Ruby het opnieuw.",
   "Reply": "Reageren",
   "Reply ({n})": "Reageren ({n})",
   "Reply to message": "Reageren op bericht",
@@ -1243,7 +1244,6 @@
   "Use": "Gebruiken",
   "Use Redeem card. Your balance here updates on its own.": "Gebruik Kaart inwisselen. Je saldo hier wordt vanzelf bijgewerkt.",
   "Use a PNG, JPG, WebP, GIF, MP4 or WebM file.": "Gebruik een PNG-, JPG-, WebP-, GIF-, MP4- of WebM-bestand.",
-  "Use account from Roblox app": "Account uit de Roblox-app gebruiken",
   "Use my font": "Mijn lettertype gebruiken",
   "Use the reticle that goes with your cursor": "Gebruik het richtkruis dat bij je cursor hoort",
   "Use {name}": "{name} gebruiken",
@@ -1357,7 +1357,6 @@
   "Your role in this community can't create posts.": "Je rol in deze community kan geen berichten maken.",
   "Your role in this community can't react here.": "Je rol in deze community kan hier niet reageren.",
   "Your role in this community can't reply to posts.": "Je rol in deze community kan niet op berichten reageren.",
-  "Your session is stored only on this PC, encrypted for your Windows account.": "Je sessie wordt alleen op deze pc opgeslagen, versleuteld voor je Windows-account.",
   "Your voice chat mic icon: one picture for muted, one for quiet, one for talking.": "Je micpictogram voor spraakchat: één afbeelding voor gedempt, één voor stil, één voor praten.",
   "Yours": "Van jou",
   "Yours, plus friends' private servers you've been given access to": "Van jou, plus privéservers van vrienden waartoe je toegang hebt gekregen",
@@ -1507,5 +1506,8 @@
   "Install from folder": "Installeren uit map",
   "Not reviewed": "Niet gecontroleerd",
   "No plugins installed yet. Pick one from Featured, or install your own from a folder.": "Nog geen plugins geïnstalleerd. Kies er een uit Uitgelicht, of installeer je eigen uit een map.",
-  "{name} settings": "Instellingen voor {name}"
+  "{name} settings": "Instellingen voor {name}",
+  "Turn this plugin on to change its settings.": "Turn this plugin on to change its settings.",
+  "This plugin has no settings.": "This plugin has no settings.",
+  "Use a different account": "Een ander account gebruiken"
 }

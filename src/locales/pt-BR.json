@@ -891,7 +891,8 @@
   "Removing an account only forgets it in Ruby. It stays signed in everywhere else.": "Remover uma conta só a esquece no Ruby. Ela continua conectada em todos os outros lugares.",
   "Rename": "Renomear",
   "Renamed.": "Renomeado.",
-  "Replaces Roblox's default sky. Games with their own sky keep theirs.": "Substitui o céu padrão do Roblox. Jogos com céu próprio mantêm o deles.",
+  "Only changes Roblox's default sky. Games with their own sky, like RIVALS, won't show it.": "Muda apenas o céu padrão do Roblox. Jogos com céu próprio, como RIVALS, não vão mostrá-lo.",
+  "Some Roblox files couldn't be changed. Close Roblox and Ruby will try again.": "Não foi possível alterar alguns arquivos do Roblox. Feche o Roblox e o Ruby tentará de novo.",
   "Reply": "Responder",
   "Reply ({n})": "Responder ({n})",
   "Reply to message": "Responder à mensagem",
@@ -1243,7 +1244,6 @@
   "Use": "Usar",
   "Use Redeem card. Your balance here updates on its own.": "Use Resgatar cartão. Seu saldo aqui é atualizado sozinho.",
   "Use a PNG, JPG, WebP, GIF, MP4 or WebM file.": "Use um arquivo PNG, JPG, WebP, GIF, MP4 ou WebM.",
-  "Use account from Roblox app": "Usar a conta do app do Roblox",
   "Use my font": "Usar minha fonte",
   "Use the reticle that goes with your cursor": "Usar a mira que combina com seu cursor",
   "Use {name}": "Usar {name}",
@@ -1357,7 +1357,6 @@
   "Your role in this community can't create posts.": "Seu cargo nesta comunidade não pode criar publicações.",
   "Your role in this community can't react here.": "Seu cargo nesta comunidade não pode reagir aqui.",
   "Your role in this community can't reply to posts.": "Seu cargo nesta comunidade não pode responder a publicações.",
-  "Your session is stored only on this PC, encrypted for your Windows account.": "Sua sessão fica armazenada apenas neste PC, criptografada para sua conta do Windows.",
   "Your voice chat mic icon: one picture for muted, one for quiet, one for talking.": "O ícone de microfone do chat de voz: uma imagem para mudo, uma para silêncio e uma para falando.",
   "Yours": "Seus",
   "Yours, plus friends' private servers you've been given access to": "Os seus, mais servidores privados de amigos aos quais você tem acesso",
@@ -1507,5 +1506,8 @@
   "Install from folder": "Instalar de uma pasta",
   "Not reviewed": "Não revisado",
   "No plugins installed yet. Pick one from Featured, or install your own from a folder.": "Nenhum plugin instalado ainda. Escolha um em Destaques ou instale o seu de uma pasta.",
-  "{name} settings": "Configurações de {name}"
+  "{name} settings": "Configurações de {name}",
+  "Turn this plugin on to change its settings.": "Turn this plugin on to change its settings.",
+  "This plugin has no settings.": "This plugin has no settings.",
+  "Use a different account": "Usar outra conta"
 }

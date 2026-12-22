@@ -68,9 +68,25 @@ fn reg(args: &[&str]) -> Option<String> {
 
 #[cfg(windows)]
 fn current_command() -> Option<String> {
-    let out = reg(&["query", CMD_KEY, "/ve"])?;
-    let line = out.lines().find(|l| l.contains("REG_SZ"))?;
-    Some(line.split("REG_SZ").nth(1)?.trim().to_string())
+    // Read directly: reg.exe prints in the PC's own code page, which garbles folder names like
+    // "C:\\ユーザー" on a Japanese PC.
+    let key = CMD_KEY.strip_prefix(r"HKCU\")?;
+    let v: String = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER).open_subkey(key).ok()?.get_value("").ok()?;
+    Some(v.trim().to_string())
+}
+
+/// The saved handler, if it's still usable: readable (older Ruby versions could garble Japanese
+/// and other non-English paths) and pointing at a program that still exists.
+fn usable_handler(cmd: String) -> Option<String> {
+    let c = cmd.trim();
+    if c.is_empty() || c.contains('\u{FFFD}') {
+        return None;
+    }
+    let exe = match c.strip_prefix('"') {
+        Some(rest) => rest.split('"').next()?,
+        None => c.split(" %1").next()?.trim(),
+    };
+    std::path::Path::new(exe).is_file().then(|| c.to_string())
 }
 
 fn saved_path(state: &AppState) -> PathBuf {
@@ -116,7 +132,7 @@ pub fn unregister(state: &AppState) -> Result<Value, String> {
         if !cur.contains("--protocol") {
             return Ok(json!({ "ok": true }));
         }
-        let original = std::fs::read_to_string(saved_path(state)).ok().filter(|s| !s.trim().is_empty()).or_else(|| {
+        let original = std::fs::read_to_string(saved_path(state)).ok().and_then(usable_handler).or_else(|| {
             // Fall back to the current Roblox player install.
             crate::roblox::launch::find_roblox_player().map(|p| format!("\"{}\" %1", p.display()))
         });
@@ -163,7 +179,7 @@ pub fn restore_from_args() -> bool {
         let saved = dirs::data_dir().map(|d| d.join("com.rubylauncher.tauri").join("protocol-original.txt"));
         let original = saved
             .and_then(|p| std::fs::read_to_string(p).ok())
-            .filter(|s| !s.trim().is_empty())
+            .and_then(usable_handler)
             .or_else(|| crate::roblox::launch::find_roblox_player().map(|p| format!("\"{}\" %1", p.display())));
         let cur = current_command().unwrap_or_default();
         if cur.contains("--protocol") {
@@ -186,4 +202,23 @@ pub fn restore_from_args() -> bool {
         }
     }
     true
+}
+
+#[cfg(all(test, windows))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn saved_handler_must_be_readable_and_exist() {
+        let dir = std::env::temp_dir().join(format!("ruby-日本語 フォルダ-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let exe = dir.join("RobloxPlayerBeta.exe");
+        std::fs::write(&exe, b"x").unwrap();
+        let good = format!("\"{}\" %1", exe.display());
+        assert_eq!(usable_handler(good.clone()), Some(good.clone()));
+        assert!(usable_handler(format!("{} %1", exe.display())).is_some());
+        assert_eq!(usable_handler(good.replace('日', "\u{FFFD}")), None);
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(usable_handler(good), None);
+    }
 }

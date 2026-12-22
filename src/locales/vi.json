@@ -891,7 +891,8 @@
   "Removing an account only forgets it in Ruby. It stays signed in everywhere else.": "Gỡ tài khoản chỉ khiến Ruby quên nó. Tài khoản vẫn đăng nhập ở mọi nơi khác.",
   "Rename": "Đổi tên",
   "Renamed.": "Đã đổi tên.",
-  "Replaces Roblox's default sky. Games with their own sky keep theirs.": "Thay bầu trời mặc định của Roblox. Trò chơi có bầu trời riêng vẫn giữ nguyên.",
+  "Only changes Roblox's default sky. Games with their own sky, like RIVALS, won't show it.": "Chỉ đổi bầu trời mặc định của Roblox. Trò chơi có bầu trời riêng, như RIVALS, sẽ không hiển thị.",
+  "Some Roblox files couldn't be changed. Close Roblox and Ruby will try again.": "Không thể thay đổi một số tệp Roblox. Hãy đóng Roblox và Ruby sẽ thử lại.",
   "Reply": "Trả lời",
   "Reply ({n})": "Trả lời ({n})",
   "Reply to message": "Trả lời tin nhắn",
@@ -1243,7 +1244,6 @@
   "Use": "Dùng",
   "Use Redeem card. Your balance here updates on its own.": "Dùng Đổi thẻ. Số dư ở đây sẽ tự cập nhật.",
   "Use a PNG, JPG, WebP, GIF, MP4 or WebM file.": "Hãy dùng tệp PNG, JPG, WebP, GIF, MP4 hoặc WebM.",
-  "Use account from Roblox app": "Dùng tài khoản từ ứng dụng Roblox",
   "Use my font": "Dùng phông chữ của tôi",
   "Use the reticle that goes with your cursor": "Dùng tâm ngắm đi kèm con trỏ của bạn",
   "Use {name}": "Dùng {name}",
@@ -1357,7 +1357,6 @@
   "Your role in this community can't create posts.": "Vai trò của bạn trong cộng đồng này không thể tạo bài đăng.",
   "Your role in this community can't react here.": "Vai trò của bạn trong cộng đồng này không thể bày tỏ cảm xúc ở đây.",
   "Your role in this community can't reply to posts.": "Vai trò của bạn trong cộng đồng này không thể trả lời bài đăng.",
-  "Your session is stored only on this PC, encrypted for your Windows account.": "Phiên của bạn chỉ được lưu trên PC này, mã hóa cho tài khoản Windows của bạn.",
   "Your voice chat mic icon: one picture for muted, one for quiet, one for talking.": "Biểu tượng mic trò chuyện thoại: một ảnh cho tắt tiếng, một cho im lặng, một cho đang nói.",
   "Yours": "Của bạn",
   "Yours, plus friends' private servers you've been given access to": "Của bạn, cùng máy chủ riêng của bạn bè mà bạn được cấp quyền",
@@ -1507,5 +1506,8 @@
   "Install from folder": "Cài từ thư mục",
   "Not reviewed": "Chưa duyệt",
   "No plugins installed yet. Pick one from Featured, or install your own from a folder.": "Chưa cài plugin nào. Chọn một cái ở Nổi bật, hoặc cài của bạn từ thư mục.",
-  "{name} settings": "Cài đặt {name}"
+  "{name} settings": "Cài đặt {name}",
+  "Turn this plugin on to change its settings.": "Turn this plugin on to change its settings.",
+  "This plugin has no settings.": "This plugin has no settings.",
+  "Use a different account": "Dùng tài khoản khác"
 }

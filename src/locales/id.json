@@ -891,7 +891,8 @@
   "Removing an account only forgets it in Ruby. It stays signed in everywhere else.": "Menghapus akun hanya membuatnya dilupakan di Ruby. Akun tetap masuk di tempat lain.",
   "Rename": "Ganti nama",
   "Renamed.": "Nama diganti.",
-  "Replaces Roblox's default sky. Games with their own sky keep theirs.": "Menggantikan langit default Roblox. Game dengan langit sendiri tetap memakai miliknya.",
+  "Only changes Roblox's default sky. Games with their own sky, like RIVALS, won't show it.": "Hanya mengubah langit default Roblox. Game dengan langit sendiri, seperti RIVALS, tidak akan menampilkannya.",
+  "Some Roblox files couldn't be changed. Close Roblox and Ruby will try again.": "Beberapa file Roblox tidak bisa diubah. Tutup Roblox dan Ruby akan mencoba lagi.",
   "Reply": "Balas",
   "Reply ({n})": "Balas ({n})",
   "Reply to message": "Balas pesan",
@@ -1243,7 +1244,6 @@
   "Use": "Gunakan",
   "Use Redeem card. Your balance here updates on its own.": "Gunakan Tukarkan kartu. Saldomu di sini diperbarui dengan sendirinya.",
   "Use a PNG, JPG, WebP, GIF, MP4 or WebM file.": "Gunakan file PNG, JPG, WebP, GIF, MP4, atau WebM.",
-  "Use account from Roblox app": "Gunakan akun dari aplikasi Roblox",
   "Use my font": "Gunakan fontku",
   "Use the reticle that goes with your cursor": "Gunakan reticle yang serasi dengan kursormu",
   "Use {name}": "Gunakan {name}",
@@ -1357,7 +1357,6 @@
   "Your role in this community can't create posts.": "Peranmu di komunitas ini tidak bisa membuat postingan.",
   "Your role in this community can't react here.": "Peranmu di komunitas ini tidak bisa memberi reaksi di sini.",
   "Your role in this community can't reply to posts.": "Peranmu di komunitas ini tidak bisa membalas postingan.",
-  "Your session is stored only on this PC, encrypted for your Windows account.": "Sesimu hanya disimpan di PC ini, dienkripsi untuk akun Windows-mu.",
   "Your voice chat mic icon: one picture for muted, one for quiet, one for talking.": "Ikon mik chat suaramu: satu gambar untuk bisu, satu untuk tenang, satu untuk berbicara.",
   "Yours": "Milikmu",
   "Yours, plus friends' private servers you've been given access to": "Milikmu, ditambah server privat teman yang aksesnya diberikan kepadamu",
@@ -1507,5 +1506,8 @@
   "Install from folder": "Pasang dari folder",
   "Not reviewed": "Belum ditinjau",
   "No plugins installed yet. Pick one from Featured, or install your own from a folder.": "Belum ada plugin terpasang. Pilih dari Unggulan, atau pasang punyamu dari folder.",
-  "{name} settings": "Pengaturan {name}"
+  "{name} settings": "Pengaturan {name}",
+  "Turn this plugin on to change its settings.": "Turn this plugin on to change its settings.",
+  "This plugin has no settings.": "This plugin has no settings.",
+  "Use a different account": "Gunakan akun lain"
 }

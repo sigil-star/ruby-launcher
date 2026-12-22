@@ -11,7 +11,13 @@ import { t, fmtDate } from "../lib/i18n";
 
 export const useHomeShelves = () => useQuery({ queryKey: ["home"], queryFn: homeShelves, staleTime: 5 * 60_000 });
 export const useFriends = (userId: number) =>
-  useQuery({ queryKey: ["friends", userId], queryFn: () => friends(userId), refetchInterval: 45_000, enabled: !!userId });
+  useQuery({
+    queryKey: ["friends", userId],
+    queryFn: () => friends(userId),
+    // If some names didn't load (Roblox rate limit), try again soon instead of in 45 s.
+    refetchInterval: (q) => (q.state.data?.some((f) => !f.displayName) && q.state.dataUpdateCount < 8 ? 5_000 : 45_000),
+    enabled: !!userId,
+  });
 
 function presenceLine(f: Friend) {
   const p = f.presence;

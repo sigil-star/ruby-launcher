@@ -190,6 +190,11 @@ pub fn refocus_game() -> Result<Value, String> {
     Ok(json!({ "ok": true }))
 }
 
+/// clip.exe reads plain bytes in the PC's own code page, so anything beyond ASCII goes as UTF-16.
+fn clip_bytes(text: &str) -> Vec<u8> {
+    if text.is_ascii() { text.as_bytes().to_vec() } else { text.encode_utf16().flat_map(u16::to_le_bytes).collect() }
+}
+
 /// Copy text without needing the panel to have focus (the browser clipboard API requires it).
 pub fn copy_text(text: &str) -> Result<Value, String> {
     #[cfg(windows)]
@@ -199,7 +204,7 @@ pub fn copy_text(text: &str) -> Result<Value, String> {
         cmd.stdin(std::process::Stdio::piped());
         crate::win_process::hide_console(&mut cmd);
         let mut child = cmd.spawn().map_err(|e| e.to_string())?;
-        child.stdin.take().ok_or("clipboard unavailable")?.write_all(text.as_bytes()).map_err(|e| e.to_string())?;
+        child.stdin.take().ok_or("clipboard unavailable")?.write_all(&clip_bytes(text)).map_err(|e| e.to_string())?;
         child.wait().map_err(|e| e.to_string())?;
     }
     let _ = text;

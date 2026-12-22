@@ -1,6 +1,6 @@
 [package]
 name = "rubylauncher-tauri"
-version = "1.0.15"
+version = "1.0.20"
 description = "Ruby Launcher — Tauri desktop shell"
 authors = ["Ruby Launcher"]
 edition = "2021"
@@ -46,6 +46,8 @@ resvg = { version = "0.45", default-features = false }
 [target.'cfg(windows)'.dependencies]
 webview2-com = "0.39"
 windows = "0.62"
+# Registry values as Unicode (reg.exe's output is in the PC's own code page, e.g. Shift-JIS).
+winreg = "0.56"
 
 
 

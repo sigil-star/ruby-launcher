@@ -44,8 +44,117 @@ fn package_dir(name: &str) -> &'static str {
 
 const APP_SETTINGS: &str = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\r\n<Settings>\r\n\t<ContentFolder>content</ContentFolder>\r\n\t<BaseUrl>http://www.roblox.com</BaseUrl>\r\n</Settings>\r\n";
 
-pub fn versions_dir() -> Option<PathBuf> {
+/// Roblox's usual Versions folder (%LOCALAPPDATA%, wherever Windows has it).
+fn default_versions_dir() -> Option<PathBuf> {
     Some(dirs::data_local_dir()?.join("Roblox").join("Versions"))
+}
+
+/// Two spellings of one folder count as the same.
+fn same_path(a: &Path, b: &Path) -> bool {
+    let norm = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf()).to_string_lossy().trim_end_matches('\\').to_lowercase();
+    norm(a) == norm(b)
+}
+
+fn push_unique(list: &mut Vec<PathBuf>, p: PathBuf) {
+    if !list.iter().any(|x| same_path(x, &p)) {
+        list.push(p);
+    }
+}
+
+/// Build folders Roblox itself recorded in the registry when it was installed. This is how an
+/// install on another drive is found.
+fn registered_builds() -> Vec<PathBuf> {
+    #[allow(unused_mut)]
+    let mut out: Vec<PathBuf> = vec![];
+    #[cfg(windows)]
+    {
+        use winreg::{enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE}, RegKey};
+        const UNINSTALL: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall";
+        for hive in [HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE] {
+            let hive = RegKey::predef(hive);
+            for app in ["roblox-player", "roblox-studio"] {
+                for soft in ["Software", r"Software\WOW6432Node"] {
+                    if let Ok(exe) = hive.open_subkey(format!(r"{soft}\ROBLOX Corporation\Environments\{app}")).and_then(|k| k.get_value::<String, _>("clientExe")) {
+                        if let Some(dir) = Path::new(exe.trim_matches('"')).parent() {
+                            push_unique(&mut out, dir.to_path_buf());
+                        }
+                    }
+                }
+                if let Ok(dir) = hive.open_subkey(format!(r"{UNINSTALL}\{app}")).and_then(|k| k.get_value::<String, _>("InstallLocation")) {
+                    let dir = dir.trim_matches('"');
+                    if !dir.is_empty() {
+                        push_unique(&mut out, PathBuf::from(dir));
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
+/// Every folder that can hold Roblox builds: the usual one, wherever Roblox says it's installed
+/// (another drive included), and Program Files for installs made as administrator.
+pub fn versions_dirs() -> Vec<PathBuf> {
+    versions_dirs_from(default_versions_dir(), registered_builds(), ["ProgramFiles(x86)", "ProgramFiles"].iter().filter_map(std::env::var_os).map(PathBuf::from).collect())
+}
+
+fn versions_dirs_from(default: Option<PathBuf>, builds: Vec<PathBuf>, program_files: Vec<PathBuf>) -> Vec<PathBuf> {
+    let mut out: Vec<PathBuf> = default.into_iter().collect();
+    let registered = builds
+        .into_iter()
+        .filter_map(|b| b.parent().map(Path::to_path_buf))
+        .filter(|p| p.file_name().is_some_and(|n| n.eq_ignore_ascii_case("Versions")));
+    for p in registered.chain(program_files.into_iter().map(|p| p.join("Roblox").join("Versions"))) {
+        if p.is_dir() {
+            push_unique(&mut out, p);
+        }
+    }
+    out
+}
+
+/// Every installed build folder containing `exe`.
+pub fn build_dirs(exe: &str) -> Vec<PathBuf> {
+    build_dirs_in(&versions_dirs(), registered_builds(), exe)
+}
+
+fn build_dirs_in(roots: &[PathBuf], registered: Vec<PathBuf>, exe: &str) -> Vec<PathBuf> {
+    let mut out = vec![];
+    for root in roots {
+        let Ok(entries) = std::fs::read_dir(root) else { continue };
+        for e in entries.flatten() {
+            let p = e.path();
+            // A half-finished install of Ruby's own isn't a build yet.
+            if p.extension().is_some_and(|x| x == "ruby-tmp") || !p.join(exe).is_file() {
+                continue;
+            }
+            push_unique(&mut out, p);
+        }
+    }
+    // A build kept outside any Versions folder.
+    for p in registered.into_iter().filter(|p| p.join(exe).is_file()) {
+        push_unique(&mut out, p);
+    }
+    out
+}
+
+/// The Versions folder new builds go into: the usual one, unless Roblox only lives elsewhere.
+pub fn versions_dir() -> Option<PathBuf> {
+    pick_versions_dir(versions_dirs())
+}
+
+fn pick_versions_dir(dirs: Vec<PathBuf>) -> Option<PathBuf> {
+    let has_player = |d: &PathBuf| !build_dirs_in(std::slice::from_ref(d), vec![], "RobloxPlayerBeta.exe").is_empty();
+    // Program Files needs administrator rights, so nothing new is installed there.
+    let writable = |d: &PathBuf| !["ProgramFiles(x86)", "ProgramFiles"].iter().filter_map(std::env::var_os).any(|p| d.starts_with(PathBuf::from(p)));
+    dirs.iter().find(|d| has_player(d) && writable(d)).or_else(|| dirs.first()).cloned()
+}
+
+/// Whether a build sits in Roblox's usual folder.
+pub fn in_default_dir(build: &Path) -> bool {
+    match (build.parent(), default_versions_dir()) {
+        (Some(p), Some(d)) => same_path(p, &d),
+        _ => false,
+    }
 }
 
 fn client() -> reqwest::Client {
@@ -104,30 +213,22 @@ pub async fn current_version(state: &Arc<AppState>, binary: &str) -> Option<(Str
 }
 
 fn installed(exe: &str) -> Vec<Value> {
-    let Some(dir) = versions_dir() else { return vec![] };
     let mut out = vec![];
-    if let Ok(entries) = std::fs::read_dir(&dir) {
-        for e in entries.flatten() {
-            let p = e.path().join(exe);
-            if p.is_file() {
-                let modified = e
-                    .metadata()
-                    .and_then(|m| m.modified())
-                    .ok()
-                    .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-                    .map(|d| d.as_secs())
-                    .unwrap_or(0);
-                out.push(json!({ "guid": e.file_name().to_string_lossy(), "path": p.to_string_lossy(), "modified": modified }));
-            }
-        }
+    for dir in build_dirs(exe) {
+        let modified = std::fs::metadata(&dir)
+            .and_then(|m| m.modified())
+            .ok()
+            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        out.push(json!({ "guid": dir.file_name().unwrap_or_default().to_string_lossy(), "path": dir.join(exe).to_string_lossy(), "modified": modified }));
     }
     out.sort_by_key(|v| std::cmp::Reverse(v.get("modified").and_then(|m| m.as_u64()).unwrap_or(0)));
     out
 }
 
 pub fn player_exe_for(guid: &str) -> Option<PathBuf> {
-    let p = versions_dir()?.join(guid).join("RobloxPlayerBeta.exe");
-    p.is_file().then_some(p)
+    versions_dirs().into_iter().map(|d| d.join(guid).join("RobloxPlayerBeta.exe")).find(|p| p.is_file())
 }
 
 fn emit(app: &AppHandle, stage: &str, done: u64, total: u64, detail: &str) {
@@ -307,4 +408,46 @@ pub async fn client_info(state: &Arc<AppState>) -> Value {
         "source": client_source(state).get("source").cloned().unwrap_or(json!("roblox")),
         "versionsDir": versions_dir().map(|p| p.to_string_lossy().to_string()),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn build(root: &Path, name: &str) -> PathBuf {
+        let d = root.join(name);
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::write(d.join("RobloxPlayerBeta.exe"), b"x").unwrap();
+        d
+    }
+
+    /// Roblox on another drive, under Japanese folder names, with nothing in the usual place.
+    #[test]
+    fn finds_roblox_outside_the_usual_folder() {
+        let tmp = std::env::temp_dir().join(format!("ruby-テスト-{}", uuid::Uuid::new_v4()));
+        let usual = tmp.join("ユーザー").join("Roblox").join("Versions");
+        let other = tmp.join("別のドライブ").join("Roblox").join("Versions");
+        let b = build(&other, "version-0123456789abcdef");
+        build(&other, "version-0123456789abcdee.ruby-tmp");
+
+        let roots = versions_dirs_from(Some(usual.clone()), vec![b.clone(), b.clone()], vec![]);
+        assert_eq!(roots, vec![usual.clone(), other.clone()]);
+        assert_eq!(build_dirs_in(&roots, vec![b.clone()], "RobloxPlayerBeta.exe"), vec![b.clone()]);
+        assert_eq!(pick_versions_dir(roots.clone()), Some(other));
+        // Once the usual folder has a build, it's preferred again.
+        build(&usual, "version-0123456789abcdef");
+        assert_eq!(pick_versions_dir(roots.clone()), Some(usual));
+        assert_eq!(build_dirs_in(&roots, vec![b], "RobloxPlayerBeta.exe").len(), 2);
+        let _ = std::fs::remove_dir_all(tmp);
+    }
+
+    #[test]
+    fn finds_a_build_outside_any_versions_folder() {
+        let tmp = std::env::temp_dir().join(format!("ruby-test-{}", uuid::Uuid::new_v4()));
+        let b = build(&tmp, "ロブロックス");
+        let roots = versions_dirs_from(None, vec![b.clone()], vec![]);
+        assert!(roots.is_empty());
+        assert_eq!(build_dirs_in(&roots, vec![b.clone()], "RobloxPlayerBeta.exe"), vec![b]);
+        let _ = std::fs::remove_dir_all(tmp);
+    }
 }

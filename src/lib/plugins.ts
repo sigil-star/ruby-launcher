@@ -5,9 +5,9 @@
 // `ruby` object as its only entry point. Plugins render their UI into a plain DOM container, so
 // they don't depend on Ruby's React version or reach into its internals.
 //
-// Safety: plugins run inside Ruby with Ruby's privileges, so they are OFF until the user turns
-// them on, and the API below is deliberately small. It does NOT expose the Roblox session cookie
-// or a raw authenticated request method. See docs/PLUGINS.md.
+// Safety: each plugin runs in its own sandboxed iframe (opaque origin), so it cannot reach Ruby's
+// page, cookies, storage, network or native layer. It talks to Ruby only through checked
+// messages, and plugins are OFF until the user turns them on. See docs/PLUGINS.md.
 
 import { useSyncExternalStore } from "react";
 import { call } from "./ipc";
@@ -37,10 +37,9 @@ type Registry = {
   pages: PluginPage[];
   settings: PluginSettings[];
   customizeTabs: PluginCustomizeTab[];
-  events: Record<RubyEvent, Array<(payload: unknown) => void>>;
 };
 
-const registry: Registry = { pages: [], settings: [], customizeTabs: [], events: { navigate: [], gameLaunch: [], gameLeave: [] } };
+const registry: Registry = { pages: [], settings: [], customizeTabs: [] };
 const listeners = new Set<() => void>();
 const emitChange = () => listeners.forEach((l) => l());
 
@@ -62,157 +61,300 @@ export function usePluginCustomizeTabs(): PluginCustomizeTab[] {
   return useSyncExternalStore(subscribe, () => registry.customizeTabs);
 }
 
-/** Fire a Ruby event to plugins that subscribed. Errors in one plugin never affect the others. */
-export function emitRubyEvent(event: RubyEvent, payload?: unknown) {
-  for (const cb of registry.events[event]) {
-    try {
-      cb(payload);
-    } catch (e) {
-      console.error("[plugin event]", event, e);
+// ── Sandbox host ──────────────────────────────────────────────────────────────────────────────
+// Every plugin runs in its own iframe with sandbox="allow-scripts" (an opaque origin): it can't
+// touch Ruby's page, cookies, storage, network or native layer. It can only send the messages
+// below, and Ruby checks each one. public/plugin-sandbox.js is the other side.
+
+const SANDBOX_URL = "/plugin-sandbox.html";
+const LOAD_TIMEOUT = 8000;
+const BAD_CSS = /@import|url\s*\(|image-set\s*\(|expression\s*\(|javascript:|behavior\s*:|-moz-binding/i;
+
+type Frame = {
+  el: HTMLIFrameElement;
+  info: PluginInfo;
+  mode: "bg" | "mount";
+  init: Record<string, unknown>;
+  settle: (err?: Error) => void;
+  onHeight?: (h: number) => void;
+};
+type Running = { info: PluginInfo; bg: Frame; styles: Map<number, HTMLStyleElement>; reloadTimer?: number };
+
+const frames = new Set<Frame>();
+const running = new Map<string, Running>();
+let hostCtx: HostContext | null = null;
+let hiddenHost: HTMLElement | null = null;
+
+const storageKey = (id: string, key: string) => `ruby.plugin.${id}.${key}`;
+function storageSnapshot(id: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  try {
+    const prefix = storageKey(id, "");
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(prefix)) out[k.slice(prefix.length)] = localStorage.getItem(k) ?? "";
     }
+  } catch {
+    /* storage unavailable */
   }
+  return out;
 }
 
-/** The `ruby` object a single plugin receives. Everything is namespaced to that plugin. */
-function makeApi(info: PluginInfo, host: HostContext) {
-  const removers: Array<() => void> = [];
-  const api = {
-    id: info.id,
-    name: info.name,
-    apiVersion: PLUGIN_API_VERSION,
+/** Ruby's look, so plugin pages and settings match the app. */
+function themeSnapshot() {
+  const links = [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')]
+    .map((l) => l.getAttribute("href") ?? "")
+    .filter((h) => /^\/[^/]/.test(h));
+  const inline = [...document.querySelectorAll<HTMLStyleElement>("style:not([data-plugin])")].map((s) => s.textContent ?? "");
+  return { links, inline, rootClass: document.documentElement.className, rootStyle: document.documentElement.getAttribute("style") ?? "" };
+}
 
-    /** Add a page with a button in the left bar. `mount` draws into the given element. */
-    registerPage(page: { id: string; label: string; icon?: string; iconUrl?: string | null; mount: (container: HTMLElement) => void | (() => void) }) {
-      // Only the plugin's own icon (a data: URL Ruby made from its folder) can be used as an image.
-      const iconUrl = page.iconUrl && page.iconUrl === info.icon ? page.iconUrl : null;
-      const entry: PluginPage = { pluginId: info.id, ...page, iconUrl };
-      registry.pages.push(entry);
-      removers.push(() => {
-        registry.pages = registry.pages.filter((p) => p !== entry) as PluginPage[];
-      });
-      emitChange();
-    },
+function postTo(f: Frame, msg: unknown) {
+  f.el.contentWindow?.postMessage(msg, "*");
+}
 
-    /** Add a settings section under Ruby Settings › Plugins. */
-    registerSettings(section: { id: string; title: string; mount: (container: HTMLElement) => void | (() => void) }) {
-      const entry: PluginSettings = { pluginId: info.id, ...section };
-      registry.settings.push(entry);
-      removers.push(() => {
-        registry.settings = registry.settings.filter((s) => s !== entry) as PluginSettings[];
-      });
-      emitChange();
-    },
-
-    /** Add a tab to the Customize page. `mount` draws into the given element. */
-    registerCustomizeTab(tab: { id: string; label: string; icon?: string; mount: (container: HTMLElement) => void | (() => void) }) {
-      const entry: PluginCustomizeTab = { pluginId: info.id, ...tab };
-      registry.customizeTabs.push(entry);
-      removers.push(() => {
-        registry.customizeTabs = registry.customizeTabs.filter((tt) => tt !== entry) as PluginCustomizeTab[];
-      });
-      emitChange();
-    },
-
-    /** Listen for a Ruby event: "navigate", "gameLaunch", "gameLeave". */
-    on(event: RubyEvent, cb: (payload: unknown) => void) {
-      (registry.events[event] ??= []).push(cb);
-      removers.push(() => {
-        registry.events[event] = registry.events[event].filter((f) => f !== cb);
-      });
-    },
-
-    /** Run a function when the plugin is turned off or reloaded (tear down timers, etc.). */
-    onUnload(cb: () => void) {
-      removers.push(() => {
-        try {
-          cb();
-        } catch {
-          /* ignore */
-        }
-      });
-    },
-
-    /** Add CSS to Ruby (e.g. avatar frames). Removed automatically when the plugin is turned off.
-     *  CSS can't load anything: url(), @import and similar are refused. Returns a remove function. */
-    addStyles(css: string): () => void {
-      const text = String(css);
-      if (text.length > 50_000) throw new Error("ruby.addStyles: CSS is too large (50 KB max)");
-      if (/@import|url\s*\(|image-set\s*\(|expression\s*\(|javascript:|behavior\s*:|-moz-binding/i.test(text)) {
-        throw new Error("ruby.addStyles: CSS can't load resources (url(), @import)");
-      }
-      const el = document.createElement("style");
-      el.dataset.plugin = info.id;
-      el.textContent = text;
-      document.head.append(el);
-      const remove = () => el.remove();
-      removers.push(remove);
-      return remove;
-    },
-
-    /** The plugin's own icon (from "icon" in plugin.json) as an image URL, or null. */
-    iconUrl: info.icon ?? null,
-
-    /** Public info about the signed-in user. Never includes the Roblox session. */
-    user: host.user,
-    /** Ruby's version string. */
-    version: host.version,
-
-    /** Show a toast. */
-    toast(message: string, kind?: "error") {
-      host.toast(String(message).slice(0, 300), kind);
-    },
-
-    /** Ask the user to confirm something; resolves true/false. */
-    confirm(message: string): Promise<boolean> {
-      return host.confirm(String(message).slice(0, 300));
-    },
-
-    /** Open an https link in the user's browser (http/https only). */
-    openExternal(url: string) {
-      if (/^https?:\/\//i.test(url)) host.openExternal(url);
-    },
-
-    /** Go to one of Ruby's built-in pages by name (e.g. "home", "avatar", "chat"). */
-    navigate(routeName: string) {
-      host.navigate(routeName);
-    },
-
-    /** Per-plugin key/value storage (persists on this PC only). */
-    storage: {
-      get(key: string): string | null {
-        try {
-          return localStorage.getItem(`ruby.plugin.${info.id}.${key}`);
-        } catch {
-          return null;
-        }
-      },
-      set(key: string, value: string) {
-        try {
-          localStorage.setItem(`ruby.plugin.${info.id}.${key}`, value);
-        } catch {
-          /* best effort */
-        }
-      },
-    },
+/** Create a sandboxed frame running `info`'s code. `ready` settles once the code has run. */
+function createFrame(info: PluginInfo, mode: "bg" | "mount", parent: HTMLElement, extra: Record<string, unknown>) {
+  const el = document.createElement("iframe");
+  el.setAttribute("sandbox", "allow-scripts");
+  el.setAttribute("referrerpolicy", "no-referrer");
+  el.setAttribute("title", info.name);
+  el.className = mode === "bg" ? "plugin-bg-frame" : "plugin-frame";
+  el.src = SANDBOX_URL;
+  let settle: (err?: Error) => void = () => {};
+  const ready = new Promise<void>((resolve, reject) => {
+    const timer = window.setTimeout(() => settle(new Error("timed out")), LOAD_TIMEOUT);
+    let done = false;
+    settle = (err) => {
+      if (done) return;
+      done = true;
+      window.clearTimeout(timer);
+      if (err) reject(err);
+      else resolve();
+    };
+  });
+  const init = {
+    t: "init",
+    mode,
+    code: info.code,
+    info: { id: info.id, name: info.name, icon: info.icon ?? null, user: hostCtx?.user, version: hostCtx?.version },
+    storage: storageSnapshot(info.id),
+    ...extra,
   };
-  return { api, dispose: () => removers.forEach((r) => r()) };
+  const frame: Frame = { el, info, mode, init, settle: (e) => settle(e) };
+  frames.add(frame);
+  parent.append(el);
+  return { frame, ready };
 }
 
-let disposers: Array<() => void> = [];
+function destroyFrame(f: Frame) {
+  if (!frames.delete(f)) return;
+  postTo(f, { t: "unload" });
+  f.settle(new Error("closed"));
+  // Give the plugin a moment to run its cleanup, then drop the frame.
+  window.setTimeout(() => f.el.remove(), 50);
+}
 
-/** Clear everything plugins registered (used before reloading them). */
-export function unloadPlugins() {
-  disposers.forEach((d) => d());
-  disposers = [];
-  registry.pages = [];
-  registry.settings = [];
-  registry.customizeTabs = [];
-  (Object.keys(registry.events) as RubyEvent[]).forEach((k) => (registry.events[k] = []));
+type RegisterMsg = { kind?: string; id?: string; label?: string; title?: string; icon?: string; iconUrl?: string | null };
+function addRegistration(info: PluginInfo, m: RegisterMsg) {
+  const id = String(m.id ?? "").slice(0, 64);
+  const mountFor = (kind: string) => (container: HTMLElement) => mountInFrame(info.id, { kind, id }, container);
+  const label = String(m.label || info.name).slice(0, 60);
+  const icon = m.icon ? String(m.icon).slice(0, 40) : undefined;
+  // After a restart (settings changed) keep existing entries, so open panels aren't redrawn.
+  const has = (list: Array<{ pluginId: string; id: string }>) => list.some((x) => x.pluginId === info.id && x.id === id);
+  if ((m.kind === "page" && has(registry.pages)) || (m.kind === "settings" && has(registry.settings)) || (m.kind === "customize" && has(registry.customizeTabs))) return;
+  if (m.kind === "page") {
+    // Only the plugin's own icon (a data: URL Ruby made from its folder) may be used as an image.
+    const iconUrl = m.iconUrl && m.iconUrl === info.icon ? m.iconUrl : null;
+    registry.pages = [...registry.pages, { pluginId: info.id, id, label, icon, iconUrl, mount: mountFor("page") }];
+  } else if (m.kind === "settings") {
+    registry.settings = [...registry.settings, { pluginId: info.id, id, title: String(m.title || info.name).slice(0, 60), mount: mountFor("settings") }];
+  } else if (m.kind === "customize") {
+    registry.customizeTabs = [...registry.customizeTabs, { pluginId: info.id, id, label, icon, mount: mountFor("customize") }];
+  } else return;
   emitChange();
 }
 
-/** Load and run every enabled plugin. Safe to call again; it reloads from scratch. */
+function dropRegistrations(pluginId: string) {
+  registry.pages = registry.pages.filter((p) => p.pluginId !== pluginId);
+  registry.settings = registry.settings.filter((p) => p.pluginId !== pluginId);
+  registry.customizeTabs = registry.customizeTabs.filter((p) => p.pluginId !== pluginId);
+  emitChange();
+}
+
+/** Draw one plugin page / settings section / tab into `container`, in its own sandboxed frame. */
+function mountInFrame(pluginId: string, target: { kind: string; id: string }, container: HTMLElement) {
+  const r = running.get(pluginId);
+  if (!r) return;
+  const box = document.createElement("div");
+  box.className = `plugin-frame-box plugin-frame-${target.kind}`;
+  container.append(box);
+  const { frame, ready } = createFrame(r.info, "mount", box, { target, theme: themeSnapshot() });
+  // The frame grows to fit what the plugin draws; Ruby's page scrolls as usual.
+  frame.onHeight = (h) => (frame.el.style.height = `${Math.max(20, Math.min(h, 4000))}px`);
+  ready.catch((e: Error) => {
+    if (!frames.has(frame) && e.message === "closed") return;
+    frame.el.remove();
+    const p = document.createElement("p");
+    p.className = "muted";
+    p.textContent = `${r.info.name} couldn't show this: ${e.message}`;
+    box.append(p);
+  });
+  return () => {
+    destroyFrame(frame);
+    window.setTimeout(() => box.remove(), 60);
+  };
+}
+
+function stopPlugin(pluginId: string, keepRegistrations = false) {
+  const r = running.get(pluginId);
+  if (!r) return;
+  window.clearTimeout(r.reloadTimer);
+  destroyFrame(r.bg);
+  r.styles.forEach((s) => s.remove());
+  running.delete(pluginId);
+  if (!keepRegistrations) dropRegistrations(pluginId);
+}
+
+async function startPlugin(info: PluginInfo): Promise<boolean> {
+  if (!hiddenHost) {
+    hiddenHost = document.createElement("div");
+    hiddenHost.className = "plugin-bg-host";
+    hiddenHost.setAttribute("aria-hidden", "true");
+    document.body.append(hiddenHost);
+  }
+  const { frame, ready } = createFrame(info, "bg", hiddenHost, {});
+  running.set(info.id, { info, bg: frame, styles: new Map() });
+  try {
+    await ready;
+    return true;
+  } catch (e) {
+    console.error(`[plugin ${info.id}] failed to load`, e);
+    if (running.get(info.id)?.bg === frame) stopPlugin(info.id);
+    return false;
+  }
+}
+
+/** Restart a plugin's main instance (after its settings change, so it re-applies them). Open
+ *  pages and settings panels stay as they are. */
+function reloadBg(pluginId: string) {
+  const r = running.get(pluginId);
+  if (!r) return;
+  const info = r.info;
+  stopPlugin(pluginId, true);
+  void startPlugin(info);
+}
+
+function frameFor(source: MessageEventSource | null): Frame | undefined {
+  if (!source) return undefined;
+  for (const f of frames) if (f.el.contentWindow === source) return f;
+  return undefined;
+}
+
+window.addEventListener("message", (e) => {
+  const f = frameFor(e.source);
+  if (!f) return; // not one of our plugin frames
+  const m = e.data as Record<string, unknown> & { t?: string };
+  if (!m || typeof m !== "object") return;
+  const id = f.info.id;
+  const r = running.get(id);
+  const isBg = f.mode === "bg" && r?.bg === f;
+  switch (m.t) {
+    case "ready":
+      postTo(f, f.init);
+      break;
+    case "loaded":
+      f.settle();
+      break;
+    case "error":
+      console.error(`[plugin ${id}]`, m.message);
+      f.settle(new Error(String(m.message ?? "error").split("\n")[0].slice(0, 200)));
+      break;
+    case "log":
+      console.error(`[plugin ${id}]`, m.message);
+      break;
+    case "register":
+      if (isBg) addRegistration(f.info, m as RegisterMsg);
+      break;
+    case "styles": {
+      if (!isBg || !r) break;
+      const css = String(m.css ?? "");
+      if (css.length > 50_000 || BAD_CSS.test(css) || r.styles.size >= 50) break;
+      const el = document.createElement("style");
+      el.dataset.plugin = id;
+      el.textContent = css;
+      document.head.append(el);
+      r.styles.set(Number(m.sid), el);
+      break;
+    }
+    case "unstyle":
+      if (isBg && r) {
+        r.styles.get(Number(m.sid))?.remove();
+        r.styles.delete(Number(m.sid));
+      }
+      break;
+    case "toast":
+      hostCtx?.toast(String(m.msg ?? "").slice(0, 300), m.kind === "error" ? "error" : undefined);
+      break;
+    case "confirm":
+      // Always say which plugin is asking, so a plugin can't pose as Ruby.
+      void hostCtx?.confirm(`${f.info.name}: ${String(m.msg ?? "").slice(0, 300)}`).then((ok) => postTo(f, { t: "reply", n: m.n, value: ok }));
+      break;
+    case "open": {
+      const url = String(m.url ?? "");
+      if (/^https?:\/\//i.test(url)) hostCtx?.openExternal(url);
+      break;
+    }
+    case "nav":
+      hostCtx?.navigate(String(m.name ?? "").slice(0, 40));
+      break;
+    case "set": {
+      const key = String(m.key ?? "").slice(0, 200);
+      const value = String(m.value ?? "");
+      if (value.length > 1_000_000) break;
+      try {
+        localStorage.setItem(storageKey(id, key), value);
+      } catch {
+        /* best effort */
+      }
+      for (const other of frames) if (other !== f && other.info.id === id) postTo(other, { t: "storage", key, value });
+      // Changed from a page or settings panel: restart the main instance so it applies it.
+      if (f.mode === "mount" && r) {
+        window.clearTimeout(r.reloadTimer);
+        r.reloadTimer = window.setTimeout(() => reloadBg(id), 300);
+      }
+      break;
+    }
+    case "height":
+      f.onHeight?.(Number(m.h) || 0);
+      break;
+  }
+});
+
+/** Send a Ruby event to every running plugin. */
+export function emitRubyEvent(event: RubyEvent, payload?: unknown) {
+  let data: unknown = undefined;
+  try {
+    data = payload === undefined ? undefined : JSON.parse(JSON.stringify(payload));
+  } catch {
+    data = undefined;
+  }
+  for (const r of running.values()) postTo(r.bg, { t: "event", event, payload: data });
+}
+
+/** Stop every plugin (used before reloading them). */
+export function unloadPlugins() {
+  for (const id of [...running.keys()]) stopPlugin(id);
+  registry.pages = [];
+  registry.settings = [];
+  registry.customizeTabs = [];
+  emitChange();
+}
+
+/** Load and run every enabled plugin, each in its own sandbox. Safe to call again. */
 export async function loadPlugins(host: HostContext) {
+  hostCtx = host;
   unloadPlugins();
   let res: { plugins: PluginInfo[] };
   try {
@@ -220,62 +362,17 @@ export async function loadPlugins(host: HostContext) {
   } catch {
     return;
   }
-  for (const info of res.plugins) {
-    if (!info.enabled || !info.code) continue;
-    const { api, dispose } = makeApi(info, host);
-    disposers.push(dispose);
-    const ok = await runPlugin(info, api);
-    if (!ok) host.toast(`Plugin "${info.name}" failed to load.`, "error");
-  }
+  await Promise.all(
+    res.plugins
+      .filter((info) => info.enabled && info.code)
+      .map(async (info) => {
+        const ok = await startPlugin(info);
+        if (!ok) host.toast(`Plugin "${info.name}" failed to load.`, "error");
+      }),
+  );
 }
 
-// Ruby's content policy forbids eval/new Function, so each plugin runs as its own script from an
-// in-memory (blob:) file. The script receives its `ruby` object through a one-time random token,
-// so no other code can take another plugin's API.
-type Pending = { api: unknown; error?: unknown; taken?: boolean };
-const pending = new Map<string, Pending>();
-declare global {
-  interface Window {
-    __rubyPluginTake?: (token: string) => unknown;
-    __rubyPluginFail?: (token: string, error: unknown) => void;
-  }
-}
-window.__rubyPluginTake = (token) => {
-  const p = pending.get(token);
-  if (!p || p.taken) return undefined;
-  p.taken = true;
-  return p.api;
-};
-window.__rubyPluginFail = (token, error) => {
-  const p = pending.get(token);
-  if (p) p.error = error;
-};
-
-function runPlugin(info: PluginInfo, api: unknown): Promise<boolean> {
-  const token = crypto.randomUUID();
-  pending.set(token, { api });
-  const t = JSON.stringify(token);
-  const src =
-    `(function () {\n"use strict";\nvar __ruby = window.__rubyPluginTake(${t});\nif (!__ruby) return;\n` +
-    `try { (function (ruby) {\n"use strict";\n${info.code}\n}).call(undefined, __ruby); }\n` +
-    `catch (e) { window.__rubyPluginFail(${t}, e); }\n})();\n//# sourceURL=ruby-plugin://${encodeURIComponent(info.id)}/index.js\n`;
-  const url = URL.createObjectURL(new Blob([src], { type: "text/javascript" }));
-  return new Promise((resolve) => {
-    const el = document.createElement("script");
-    el.src = url;
-    el.dataset.plugin = info.id;
-    const done = () => {
-      URL.revokeObjectURL(url);
-      el.remove();
-      const p = pending.get(token);
-      pending.delete(token);
-      // Not taken = the script didn't run at all (e.g. a syntax error).
-      const ok = !!p && !!p.taken && p.error === undefined;
-      if (!ok) console.error(`[plugin ${info.id}] failed to load`, p?.error ?? "script did not run");
-      resolve(ok);
-    };
-    el.onload = done;
-    el.onerror = done;
-    document.head.append(el);
-  });
+/** Current plugin registrations (for non-React callers and tests). */
+export function pluginRegistrations() {
+  return { pages: registry.pages, settings: registry.settings, customizeTabs: registry.customizeTabs };
 }

@@ -891,7 +891,8 @@
   "Removing an account only forgets it in Ruby. It stays signed in everywhere else.": "Retirer un compte l'oublie seulement dans Ruby. Il reste connecté partout ailleurs.",
   "Rename": "Renommer",
   "Renamed.": "Renommé.",
-  "Replaces Roblox's default sky. Games with their own sky keep theirs.": "Remplace le ciel par défaut de Roblox. Les jeux avec leur propre ciel le conservent.",
+  "Only changes Roblox's default sky. Games with their own sky, like RIVALS, won't show it.": "Change uniquement le ciel par défaut de Roblox. Les jeux avec leur propre ciel, comme RIVALS, ne l'afficheront pas.",
+  "Some Roblox files couldn't be changed. Close Roblox and Ruby will try again.": "Certains fichiers de Roblox n'ont pas pu être modifiés. Ferme Roblox et Ruby réessaiera.",
   "Reply": "Répondre",
   "Reply ({n})": "Répondre ({n})",
   "Reply to message": "Répondre au message",
@@ -1243,7 +1244,6 @@
   "Use": "Utiliser",
   "Use Redeem card. Your balance here updates on its own.": "Utilisez « Utiliser une carte ». Votre solde ici se met à jour tout seul.",
   "Use a PNG, JPG, WebP, GIF, MP4 or WebM file.": "Utilisez un fichier PNG, JPG, WebP, GIF, MP4 ou WebM.",
-  "Use account from Roblox app": "Utiliser le compte de l'app Roblox",
   "Use my font": "Utiliser ma police",
   "Use the reticle that goes with your cursor": "Utiliser le réticule assorti à votre curseur",
   "Use {name}": "Utiliser {name}",
@@ -1357,7 +1357,6 @@
   "Your role in this community can't create posts.": "Votre rôle dans cette communauté ne permet pas de publier.",
   "Your role in this community can't react here.": "Votre rôle dans cette communauté ne permet pas de réagir ici.",
   "Your role in this community can't reply to posts.": "Votre rôle dans cette communauté ne permet pas de répondre aux publications.",
-  "Your session is stored only on this PC, encrypted for your Windows account.": "Votre session est stockée uniquement sur ce PC, chiffrée pour votre compte Windows.",
   "Your voice chat mic icon: one picture for muted, one for quiet, one for talking.": "L'icône de micro du chat vocal : une image pour muet, une pour silencieux, une pour parole.",
   "Yours": "À vous",
   "Yours, plus friends' private servers you've been given access to": "Les vôtres, plus les serveurs privés d'amis auxquels vous avez accès",
@@ -1507,5 +1506,8 @@
   "Install from folder": "Installer depuis un dossier",
   "Not reviewed": "Non vérifié",
   "No plugins installed yet. Pick one from Featured, or install your own from a folder.": "Aucun plugin installé. Choisissez-en un dans En vedette, ou installez le vôtre depuis un dossier.",
-  "{name} settings": "Paramètres de {name}"
+  "{name} settings": "Paramètres de {name}",
+  "Turn this plugin on to change its settings.": "Turn this plugin on to change its settings.",
+  "This plugin has no settings.": "This plugin has no settings.",
+  "Use a different account": "Utiliser un autre compte"
 }

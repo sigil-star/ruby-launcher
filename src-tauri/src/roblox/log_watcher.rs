@@ -38,10 +38,16 @@ fn parse_joining_game(line: &str) -> Option<JoiningGameInfo> {
     })
 }
 
+/// Logs can hold text that isn't valid UTF-8 (names in the PC's own language, or a character cut
+/// in half mid-write). Only those characters are lost, never the whole log.
+fn read_log(path: &Path) -> Option<String> {
+    std::fs::read(path).ok().map(|b| String::from_utf8_lossy(&b).into_owned())
+}
+
 /// Scan the newest player log (tail) for the most recent "! Joining game" line.
 pub fn latest_joining_game() -> Option<JoiningGameInfo> {
     let path = newest_player_log()?;
-    let raw = std::fs::read_to_string(&path).ok()?;
+    let raw = read_log(&path)?;
     let mut last: Option<JoiningGameInfo> = None;
     for line in raw.lines().rev().take(8000) {
         if let Some(info) = parse_joining_game(line) {
@@ -56,7 +62,7 @@ pub fn latest_joining_game() -> Option<JoiningGameInfo> {
 /// (or a disconnect) was logged after it, as when you leave to the Roblox app's home screen.
 pub fn current_game_from_log() -> Option<JoiningGameInfo> {
     let path = newest_player_log()?;
-    let raw = std::fs::read_to_string(&path).ok()?;
+    let raw = read_log(&path)?;
     for line in raw.lines().rev() {
         if leave_type(line).is_some() {
             return None;
@@ -72,7 +78,7 @@ pub fn current_game_from_log() -> Option<JoiningGameInfo> {
 /// handshake time (a round trip, so a fair ping estimate at join).
 pub fn server_from_log() -> Option<(String, Option<u32>)> {
     let path = newest_player_log()?;
-    let raw = std::fs::read_to_string(&path).ok()?;
+    let raw = read_log(&path)?;
     let secs = |line: &str| line.split(',').nth(1).and_then(|s| s.parse::<f64>().ok());
     let mut ip: Option<String> = None;
     let mut created: Option<f64> = None;
@@ -232,7 +238,7 @@ fn should_kill_on_leave(leave: &str, session_age_secs: i64) -> bool {
     session_age_secs >= 12
 }
 
-fn read_new_lines(path: &Path, offset: &mut u64, buf: &mut String) -> Vec<String> {
+fn read_new_lines(path: &Path, offset: &mut u64, buf: &mut Vec<u8>) -> Vec<String> {
     let Ok(mut file) = std::fs::File::open(path) else {
         return Vec::new();
     };
@@ -250,9 +256,13 @@ fn read_new_lines(path: &Path, offset: &mut u64, buf: &mut String) -> Vec<String
         return Vec::new();
     }
     buf.clear();
-    let _ = file.read_to_string(buf);
-    *offset = len;
-    buf.lines().map(|s| s.to_string()).collect()
+    if file.read_to_end(buf).is_err() {
+        return Vec::new();
+    }
+    // Only whole lines: the rest is read again once Roblox has finished writing it.
+    let whole = buf.iter().rposition(|b| *b == b'\n').map_or(0, |i| i + 1);
+    *offset += whole as u64;
+    String::from_utf8_lossy(&buf[..whole]).lines().map(|s| s.to_string()).collect()
 }
 
 /// Start (or restart) the leave watcher for the current game session.
@@ -266,7 +276,7 @@ pub fn start_leave_watcher(app: AppHandle, state: Arc<AppState>) {
         .spawn(move || {
             let mut path: Option<PathBuf> = None;
             let mut offset: u64 = 0;
-            let mut line_buf = String::new();
+            let mut line_buf: Vec<u8> = Vec::new();
             let mut saw_game = false;
             let started_at = Instant::now();
             // A "went home" leave seen while a launch handoff was settling. It counts once the
@@ -372,4 +382,30 @@ pub fn start_leave_watcher(app: AppHandle, state: Arc<AppState>) {
 
 pub fn stop_leave_watcher() {
     WATCHER_STOP.store(true, Ordering::SeqCst);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_logs_with_japanese_and_half_written_text() {
+        let p = std::env::temp_dir().join(format!("ruby-ログ-{}.log", uuid::Uuid::new_v4()));
+        let mut data = "ゲーム 開始\n".as_bytes().to_vec();
+        data.extend([0x83, 0x51, 0x81, 0x5b, 0x83, 0x80, b'\n']); // "ゲーム" in Shift-JIS
+        data.extend(b"[FLog::Output] ! Joining game 'abc-123' place 17625359962 at 1.2.3.4\nhalf ");
+        data.extend(&"日".as_bytes()[..2]);
+        std::fs::write(&p, &data).unwrap();
+        let (mut off, mut buf) = (0u64, Vec::new());
+        let lines = read_new_lines(&p, &mut off, &mut buf);
+        assert_eq!(lines.len(), 3);
+        assert_eq!(lines.iter().find_map(|l| parse_joining_game(l)).unwrap().place_id, Some(17625359962));
+        assert!(read_new_lines(&p, &mut off, &mut buf).is_empty());
+        data.extend(&"日".as_bytes()[2..]);
+        data.push(b'\n');
+        std::fs::write(&p, &data).unwrap();
+        assert_eq!(read_new_lines(&p, &mut off, &mut buf), vec!["half 日".to_string()]);
+        assert!(read_log(&p).unwrap().contains("Joining game"));
+        let _ = std::fs::remove_file(p);
+    }
 }

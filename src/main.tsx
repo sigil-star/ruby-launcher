@@ -38,6 +38,10 @@ import { CapturesPage } from "./pages/Captures";
 import { HelpPage, InventoryPage } from "./pages/Misc";
 import { InboxPage } from "./pages/Inbox";
 import "./styles.css";
+
+// While a Japanese, Chinese or Korean keyboard is still composing, Enter and the arrow keys belong
+// to it (picking a word), not to Ruby (sending or saving).
+window.addEventListener("keydown", (e) => (e.isComposing || e.keyCode === 229) && e.stopImmediatePropagation(), true);
 import "./i18n.css";
 import { I18nProvider, initI18n, t } from "./lib/i18n";
 

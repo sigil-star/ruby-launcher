@@ -13,8 +13,8 @@
 //! the exact original file.
 
 use crate::roblox::{dds, fontpatch, micpacks, packs, userpacks};
-use std::cell::RefCell;
-use std::collections::HashSet;
+use std::cell::{Cell, RefCell};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use crate::state::AppState;
 use base64::Engine;
 use image::{imageops::FilterType, ImageFormat, RgbaImage};
@@ -24,7 +24,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 /// Bump when the apply logic changes so existing installs get re-applied.
-const REV: u32 = 6;
+const REV: u32 = 7;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
@@ -155,6 +155,12 @@ fn parse_hex(hex: &str) -> [u8; 3] {
 
 fn backup_root(state: &AppState, version_dir: &Path) -> PathBuf {
     let name = version_dir.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "unknown".into());
+    // The same version can be installed on two drives; each copy needs its own backups.
+    let name = if crate::roblox::bootstrap::in_default_dir(version_dir) {
+        name
+    } else {
+        format!("{name}-{:x}", md5_like(&version_dir.to_string_lossy().to_lowercase()))
+    };
     state.data_dir.join("texture-backup").join(name)
 }
 
@@ -184,9 +190,36 @@ struct Backups {
     version: PathBuf,
     /// Files the built-in mods wrote or restored during this apply.
     touched: RefCell<HashSet<String>>,
+    /// Files that should have changed but couldn't be (in use, no permission, missing pack).
+    failed: Cell<usize>,
+    /// Size and time of every modded file as Ruby left it, to notice Roblox putting its own back.
+    stamps: RefCell<BTreeMap<String, (u64, u64)>>,
+}
+
+fn stamp(path: &Path) -> Option<(u64, u64)> {
+    let m = std::fs::metadata(path).ok()?;
+    Some((m.len(), m.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?.as_millis() as u64))
+}
+
+/// Roblox ships some files read-only.
+fn make_writable(path: &Path) {
+    if let Ok(meta) = std::fs::metadata(path) {
+        let mut perm = meta.permissions();
+        if perm.readonly() {
+            #[allow(clippy::permissions_set_readonly_false)]
+            perm.set_readonly(false);
+            let _ = std::fs::set_permissions(path, perm);
+        }
+    }
 }
 
 impl Backups {
+    fn new(root: PathBuf, version: PathBuf) -> Self {
+        Self { root, version, touched: Default::default(), failed: Cell::new(0), stamps: Default::default() }
+    }
+    fn fail(&self) {
+        self.failed.set(self.failed.get() + 1);
+    }
     /// The untouched original of `rel` (backing it up first if needed).
     fn original(&self, rel: &str) -> Option<PathBuf> {
         let orig = self.root.join(rel);
@@ -195,8 +228,15 @@ impl Backups {
             if !live.is_file() {
                 return None;
             }
-            std::fs::create_dir_all(orig.parent()?).ok()?;
-            std::fs::copy(&live, &orig).ok()?;
+            // Copied under another name first, so a cut-off copy never passes for the original.
+            let part = orig.with_extension("ruby-part");
+            let copied = orig.parent().is_some_and(|p| std::fs::create_dir_all(p).is_ok())
+                && std::fs::copy(&live, &part).is_ok()
+                && std::fs::rename(&part, &orig).is_ok();
+            if !copied {
+                self.fail();
+                return None;
+            }
         }
         Some(orig)
     }
@@ -204,21 +244,30 @@ impl Backups {
     fn restore(&self, rel: &str) -> bool {
         self.touched.borrow_mut().insert(rel.to_string());
         let orig = self.root.join(rel);
-        orig.is_file() && std::fs::copy(&orig, self.version.join(rel)).is_ok()
+        self.stamps.borrow_mut().remove(rel);
+        if !orig.is_file() {
+            return false;
+        }
+        let live = self.version.join(rel);
+        make_writable(&live);
+        let ok = std::fs::copy(&orig, live).is_ok();
+        if !ok {
+            self.fail();
+        }
+        ok
     }
     fn write(&self, rel: &str, bytes: &[u8]) -> bool {
         self.touched.borrow_mut().insert(rel.to_string());
         let live = self.version.join(rel);
-        // Roblox ships some files read-only.
-        if let Ok(meta) = std::fs::metadata(&live) {
-            let mut perm = meta.permissions();
-            if perm.readonly() {
-                #[allow(clippy::permissions_set_readonly_false)]
-                perm.set_readonly(false);
-                let _ = std::fs::set_permissions(&live, perm);
-            }
+        make_writable(&live);
+        if std::fs::write(&live, bytes).is_err() {
+            self.fail();
+            return false;
         }
-        std::fs::write(live, bytes).is_ok()
+        if let Some(s) = stamp(&live) {
+            self.stamps.borrow_mut().insert(rel.to_string(), s);
+        }
+        true
     }
 }
 
@@ -431,6 +480,12 @@ fn skybox(b: &Backups, s: &ThemeSettings) -> usize {
     let sky = b.version.join(SKY_DIR);
     let installed = tex_files(&sky);
     let pack: Vec<PathBuf> = s.skybox.as_deref().map(|d| tex_files(Path::new(d))).unwrap_or_default();
+    // The chosen skybox's folder is gone (or the drive it's on), or this build has no sky files
+    // yet: leave things as they are and try again later.
+    if s.skybox.is_some() && (pack.is_empty() || installed.is_empty()) {
+        b.fail();
+        return 0;
+    }
     let mut n = 0;
     for live in installed {
         let name = live.file_name().unwrap_or_default().to_string_lossy().to_string();
@@ -439,8 +494,9 @@ fn skybox(b: &Backups, s: &ThemeSettings) -> usize {
         match replacement {
             Some(src) => {
                 if b.original(&rel).is_some() {
-                    if let Ok(bytes) = std::fs::read(src) {
-                        n += b.write(&rel, &bytes) as usize;
+                    match std::fs::read(src) {
+                        Ok(bytes) => n += b.write(&rel, &bytes) as usize,
+                        Err(_) => b.fail(),
                     }
                 }
             }
@@ -650,15 +706,20 @@ fn user_packs(state: &AppState, b: &Backups, s: &ThemeSettings) -> usize {
 
 /// Apply every mod (on or off) to one Roblox version folder. Each mod remembers what it last
 /// applied, so only the mods whose settings changed are redone.
-pub fn apply_to_version(state: &AppState, version_dir: &Path, s: &ThemeSettings) -> Result<usize, String> {
+/// Returns how many files changed and how many couldn't be; anything that couldn't is tried again.
+pub fn apply_to_version(state: &AppState, version_dir: &Path, s: &ThemeSettings) -> (usize, usize) {
+    // Applying from Settings, a launch and the background check must not overlap.
+    static APPLYING: once_cell::sync::Lazy<parking_lot::Mutex<HashMap<PathBuf, Arc<parking_lot::Mutex<()>>>>> = once_cell::sync::Lazy::new(Default::default);
+    let lock = APPLYING.lock().entry(version_dir.to_path_buf()).or_default().clone();
+    let _applying = lock.lock();
     let started = std::time::Instant::now();
-    let b = Backups { root: backup_root(state, version_dir), version: version_dir.to_path_buf(), touched: RefCell::new(HashSet::new()) };
+    let b = Backups::new(backup_root(state, version_dir), version_dir.to_path_buf());
     let marker = b.root.join(".applied.json");
     let font_stamp = custom_font_file(state).and_then(|p| std::fs::metadata(p).ok()).and_then(|m| m.modified().ok()).map(|t| format!("{t:?}"));
     let pack_stamp: Vec<String> = userpacks::installed(state).iter().map(|p| p.name.clone()).collect();
     let builtin_wheel = s.emote_wheel.as_deref().filter(|w| !w.starts_with("user:"));
     let builtin_cursor = s.cursor.as_deref().filter(|c| !c.starts_with("user:"));
-    let want = json!({
+    let mut want = json!({
         "rev": REV,
         "ui": [s.enabled, json!(s.color), json!(s.ruby_logos), json!(builtin_wheel)],
         "icons": [json!(s.ruby_logos), json!(icon_font_stamp(state))],
@@ -671,31 +732,79 @@ pub fn apply_to_version(state: &AppState, version_dir: &Path, s: &ThemeSettings)
         "user": [json!(s.extra_mods), json!(s.cursor), json!(s.emote_wheel), json!(pack_stamp)],
         "mic": [json!(s.mic_pack), json!(pack_stamp)],
     });
-    let had: Value = std::fs::read_to_string(&marker).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(json!({}));
+    let mut had: Value = std::fs::read_to_string(&marker).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(json!({}));
+    if had.get("rev") == want.get("rev") {
+        let left: BTreeMap<String, (u64, u64)> = had.get("files").cloned().and_then(|v| serde_json::from_value(v).ok()).unwrap_or_default();
+        if left.iter().any(|(rel, was)| stamp(&version_dir.join(rel)) != Some(*was)) {
+            // Roblox repaired or reinstalled this build: do everything again.
+            tracing::info!(version = %version_dir.display(), "Roblox replaced modded files; applying mods again");
+            had = json!({});
+        } else {
+            *b.stamps.borrow_mut() = left;
+        }
+    }
     let changed = |k: &str| had.get("rev") != want.get("rev") || had.get(k) != want.get(k);
     let mut n = 0;
     let mut any = false;
-    if changed("ui") { n += ui_textures(&b, s); any = true; }
-    if changed("icons") { n += icon_font(state, &b, s); any = true; }
-    if changed("surf") { n += surfaces(&b, s); any = true; }
-    if changed("ff") { n += force_field(&b, s); any = true; }
-    if changed("sky") { n += skybox(&b, s); any = true; }
-    if changed("oof") { n += death_sound(state, &b, s); any = true; }
-    if changed("font") { n += custom_font(state, &b, s); any = true; }
-    if changed("cursor") { n += cursors(&b, s); any = true; }
+    let mut retry: Vec<&str> = vec![];
+    let mut step = |key: &'static str, run: &dyn Fn() -> usize| {
+        let before = b.failed.get();
+        n += run();
+        any = true;
+        if b.failed.get() > before {
+            retry.push(key);
+        }
+    };
+    if changed("ui") { step("ui", &|| ui_textures(&b, s)); }
+    if changed("icons") { step("icons", &|| icon_font(state, &b, s)); }
+    if changed("surf") { step("surf", &|| surfaces(&b, s)); }
+    if changed("ff") { step("ff", &|| force_field(&b, s)); }
+    if changed("sky") { step("sky", &|| skybox(&b, s)); }
+    if changed("oof") { step("oof", &|| death_sound(state, &b, s)); }
+    if changed("font") { step("font", &|| custom_font(state, &b, s)); }
+    if changed("cursor") { step("cursor", &|| cursors(&b, s)); }
     // After the tint, which also touches the voice-chat folder.
-    if changed("mic") || changed("ui") { n += mic(state, &b, s); any = true; }
+    if changed("mic") || changed("ui") { step("mic", &|| mic(state, &b, s)); }
     // Imported packs sit on top of the built-in mods, so re-lay them whenever anything moved.
-    if any || changed("user") { n += user_packs(state, &b, s); }
-    let _ = std::fs::create_dir_all(&b.root);
-    let _ = std::fs::write(&marker, want.to_string());
+    if any || changed("user") {
+        let before = b.failed.get();
+        n += user_packs(state, &b, s);
+        any = true;
+        if b.failed.get() > before {
+            retry.push("user");
+        }
+    }
+    let failed = b.failed.get();
+    if any {
+        // Whatever didn't fully work isn't recorded as done, so the next check tries it again.
+        for key in &retry {
+            want[*key] = json!("retry");
+        }
+        want["files"] = json!(*b.stamps.borrow());
+        let _ = std::fs::create_dir_all(&b.root);
+        let _ = std::fs::write(&marker, want.to_string());
+    }
+    {
+        let mut later = RETRY_AT.lock();
+        if failed > 0 {
+            let tries = later.get(version_dir).map_or(0, |(_, t)| *t) + 1;
+            let wait = std::time::Duration::from_secs((30u64 << tries.min(5)).min(900));
+            later.insert(version_dir.to_path_buf(), (std::time::Instant::now() + wait, tries));
+            tracing::warn!(version = %version_dir.display(), failed, ?retry, "some mods couldn't be applied; will try again");
+        } else {
+            later.remove(version_dir);
+        }
+    }
     if n > 0 {
         tracing::info!(version = %version_dir.display(), files = n, ms = started.elapsed().as_millis() as u64, "client mods applied");
     }
-    Ok(n)
+    (n, failed)
 }
 
-/// Every installed player folder (Roblox's own versions, plus weblauncher's pinned build).
+/// Builds with files that couldn't be changed: when to try again, and how often it has failed.
+/// The wait grows (1 to 15 minutes) so a folder Ruby can't write to isn't hammered.
+static RETRY_AT: once_cell::sync::Lazy<parking_lot::Mutex<HashMap<PathBuf, (std::time::Instant, u32)>>> = once_cell::sync::Lazy::new(Default::default);
+
 /// Uninstall: put every installed Roblox build back exactly as Roblox shipped it.
 /// Your saved mod choices are kept (so reinstalling brings them back); only Roblox's files change.
 pub fn restore_all(state: &AppState) -> usize {
@@ -704,25 +813,17 @@ pub fn restore_all(state: &AppState) -> usize {
     let parked = state.data_dir.join("icon-font.parked");
     let moved = icons.is_dir() && std::fs::rename(&icons, &parked).is_ok();
     let stock = ThemeSettings { enabled: false, ruby_logos: false, ..Default::default() };
-    let n = player_dirs().iter().map(|d| apply_to_version(state, d, &stock).unwrap_or(0)).sum();
+    let n = player_dirs().iter().map(|d| apply_to_version(state, d, &stock).0).sum();
     if moved {
         let _ = std::fs::rename(&parked, &icons);
     }
     n
 }
 
+/// Every installed player folder on any drive (plus weblauncher's pinned build).
 fn player_dirs() -> Vec<PathBuf> {
-    let mut out = vec![];
-    if let Some(v) = crate::roblox::bootstrap::versions_dir() {
-        if let Ok(entries) = std::fs::read_dir(v) {
-            for e in entries.flatten() {
-                if e.path().join("RobloxPlayerBeta.exe").is_file() {
-                    out.push(e.path());
-                }
-            }
-        }
-    }
-    if let Some(p) = crate::roblox::bootstrap::weblauncher_player().and_then(|p| p.parent().map(|d| d.to_path_buf())) {
+    let mut out = crate::roblox::bootstrap::build_dirs("RobloxPlayerBeta.exe");
+    if let Some(p) = crate::roblox::bootstrap::weblauncher_player().and_then(|p| p.parent().map(|d| d.to_path_buf())).filter(|p| !out.contains(p)) {
         out.push(p);
     }
     out
@@ -739,19 +840,19 @@ pub async fn set(state: &Arc<AppState>, s: ThemeSettings) -> Result<Value, Strin
     save(state, &s);
     let st = Arc::clone(state);
     // Every installed build at once (they're independent folders).
-    let count = tokio::task::spawn_blocking(move || {
+    let (count, failed) = tokio::task::spawn_blocking(move || {
         std::thread::scope(|scope| {
             let jobs: Vec<_> = player_dirs().into_iter().map(|d| {
                 let st = &st;
                 let s = &s;
-                scope.spawn(move || apply_to_version(st, &d, s).unwrap_or(0))
+                scope.spawn(move || apply_to_version(st, &d, s))
             }).collect();
-            jobs.into_iter().map(|j| j.join().unwrap_or(0)).sum::<usize>()
+            jobs.into_iter().map(|j| j.join().unwrap_or((0, 1))).fold((0, 0), |a, r| (a.0 + r.0, a.1 + r.1))
         })
     })
     .await
     .map_err(|e| e.to_string())?;
-    Ok(json!({ "ok": true, "files": count }))
+    Ok(json!({ "ok": true, "files": count, "failed": failed }))
 }
 
 /// Called right before launching: make sure the exe's version has the current mods.
@@ -775,7 +876,8 @@ pub async fn keep_all_versions(state: &Arc<AppState>) {
                 .ok()
                 .and_then(|t| t.elapsed().ok())
                 .is_some_and(|age| age.as_secs() > 60);
-            if settled {
+            let waiting = RETRY_AT.lock().get(&dir).is_some_and(|(at, _)| *at > std::time::Instant::now());
+            if settled && !waiting {
                 let _ = apply_to_version(&st, &dir, &s);
             }
         }
@@ -1137,6 +1239,45 @@ fn md5_like(s: &str) -> u64 {
 mod tests {
     use super::*;
 
+    /// Skybox: applied, retried after a failure, re-applied after Roblox repairs itself, restored.
+    #[test]
+    fn skybox_retries_and_survives_a_repair() {
+        let tmp = std::env::temp_dir().join(format!("ruby-空-{}", uuid::Uuid::new_v4()));
+        let (data, version, pack) = (tmp.join("データ"), tmp.join("別ドライブ").join("version-0123456789abcdef"), tmp.join("夜空 スカイ"));
+        let live = version.join(SKY_DIR).join("sky512_ft.tex");
+        std::fs::create_dir_all(live.parent().unwrap()).unwrap();
+        std::fs::create_dir_all(&data).unwrap();
+        std::fs::write(&live, b"roblox original").unwrap();
+        let state = AppState::new(data);
+        let s = ThemeSettings { ruby_logos: false, skybox: Some(pack.to_string_lossy().into()), ..Default::default() };
+
+        // Pack missing: reported, nothing changed, not recorded as done.
+        assert_eq!(apply_to_version(&state, &version, &s).1, 1);
+        assert_eq!(std::fs::read(&live).unwrap(), b"roblox original");
+        // Pack is back: applied without changing any setting.
+        std::fs::create_dir_all(&pack).unwrap();
+        std::fs::write(pack.join("sky512_ft.tex"), b"night").unwrap();
+        assert_eq!(apply_to_version(&state, &version, &s), (1, 0));
+        assert_eq!(std::fs::read(&live).unwrap(), b"night");
+        assert_eq!(apply_to_version(&state, &version, &s), (0, 0));
+        // Roblox repairs the build.
+        std::fs::write(&live, b"roblox original").unwrap();
+        assert_eq!(apply_to_version(&state, &version, &s), (1, 0));
+        assert_eq!(std::fs::read(&live).unwrap(), b"night");
+        // The file is in use while turning the skybox off, then free again.
+        let off = ThemeSettings { ruby_logos: false, ..Default::default() };
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::OpenOptionsExt;
+            let held = std::fs::OpenOptions::new().read(true).share_mode(1).open(&live).unwrap();
+            assert_eq!(apply_to_version(&state, &version, &off).1, 1);
+            drop(held);
+        }
+        assert_eq!(apply_to_version(&state, &version, &off), (1, 0));
+        assert_eq!(std::fs::read(&live).unwrap(), b"roblox original");
+        let _ = std::fs::remove_dir_all(tmp);
+    }
+
     /// RUBY_FF_OUT=<dir> cargo test ff_preview_dump -- --nocapture  (writes each preset preview)
     #[test]
     fn ff_preview_dump() {
@@ -1153,7 +1294,7 @@ mod tests {
     fn tint_fake_version() {
         let Ok(dir) = std::env::var("RUBY_TEST_VERSION") else { return };
         let dir = PathBuf::from(dir);
-        let b = Backups { root: dir.join("_backup"), version: dir.clone(), touched: RefCell::new(HashSet::new()) };
+        let b = Backups::new(dir.join("_backup"), dir.clone());
         let s = ThemeSettings { enabled: true, color: "#00ff00".into(), ruby_logos: true, ..Default::default() };
         println!("tinted {} files", ui_textures(&b, &s));
         let off = ThemeSettings { enabled: false, ruby_logos: false, ..Default::default() };

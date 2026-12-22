@@ -123,6 +123,7 @@ pub struct RobloxAppSession {
     pub cookie_value: String,
     pub user_id: Option<i64>,
     pub username: Option<String>,
+    pub display_name: Option<String>,
     pub session_source: String,
 }
 
@@ -179,11 +180,18 @@ pub async fn validate_cookie(
 /// Full session probe: cookie from disk + authenticated user.
 pub async fn get_roblox_app_session(http: &reqwest::Client) -> Option<RobloxAppSession> {
     let cookie = try_read_roblox_app_cookie()?;
-    let (user_id, username, _display) = validate_cookie(http, &cookie).await?;
+    // One flaky or rate-limited reply shouldn't hide the account.
+    let mut found = validate_cookie(http, &cookie).await;
+    if found.is_none() {
+        tokio::time::sleep(std::time::Duration::from_millis(1200)).await;
+        found = validate_cookie(http, &cookie).await;
+    }
+    let (user_id, username, display_name) = found?;
     Some(RobloxAppSession {
         cookie_value: cookie,
         user_id: Some(user_id),
         username: Some(username),
+        display_name,
         session_source: "Roblox app on this device".into(),
     })
 }

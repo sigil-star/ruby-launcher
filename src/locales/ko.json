@@ -891,7 +891,8 @@
   "Removing an account only forgets it in Ruby. It stays signed in everywhere else.": "계정을 제거하면 Ruby에서만 잊혀요. 다른 곳에서는 로그인 상태가 유지돼요.",
   "Rename": "이름 변경",
   "Renamed.": "이름을 변경했어요.",
-  "Replaces Roblox's default sky. Games with their own sky keep theirs.": "Roblox 기본 하늘을 대체해요. 자체 하늘이 있는 게임은 그대로 유지돼요.",
+  "Only changes Roblox's default sky. Games with their own sky, like RIVALS, won't show it.": "Roblox 기본 하늘만 바뀌어요. RIVALS처럼 자체 하늘이 있는 게임에서는 보이지 않아요.",
+  "Some Roblox files couldn't be changed. Close Roblox and Ruby will try again.": "일부 Roblox 파일을 변경하지 못했어요. Roblox를 닫으면 Ruby가 다시 시도해요.",
   "Reply": "답글",
   "Reply ({n})": "답글({n})",
   "Reply to message": "메시지에 답장",
@@ -1243,7 +1244,6 @@
   "Use": "사용",
   "Use Redeem card. Your balance here updates on its own.": "카드 사용을 이용하세요. 여기 잔액은 자동으로 업데이트돼요.",
   "Use a PNG, JPG, WebP, GIF, MP4 or WebM file.": "PNG, JPG, WebP, GIF, MP4 또는 WebM 파일을 사용하세요.",
-  "Use account from Roblox app": "Roblox 앱의 계정 사용",
   "Use my font": "내 글꼴 사용",
   "Use the reticle that goes with your cursor": "커서와 어울리는 조준점 사용",
   "Use {name}": "{name} 사용",
@@ -1357,7 +1357,6 @@
   "Your role in this community can't create posts.": "이 커뮤니티의 내 역할로는 게시물을 작성할 수 없어요.",
   "Your role in this community can't react here.": "이 커뮤니티의 내 역할로는 여기에 반응할 수 없어요.",
   "Your role in this community can't reply to posts.": "이 커뮤니티의 내 역할로는 게시물에 답글을 달 수 없어요.",
-  "Your session is stored only on this PC, encrypted for your Windows account.": "세션은 이 PC에만 저장되며 Windows 계정용으로 암호화돼요.",
   "Your voice chat mic icon: one picture for muted, one for quiet, one for talking.": "음성 채팅 마이크 아이콘: 음소거, 조용함, 말하는 중 각각 사진 한 장씩.",
   "Yours": "내 것",
   "Yours, plus friends' private servers you've been given access to": "내 것과 접근 권한을 받은 친구의 비공개 서버",
@@ -1507,5 +1506,8 @@
   "Install from folder": "폴더에서 설치",
   "Not reviewed": "검토 안 됨",
   "No plugins installed yet. Pick one from Featured, or install your own from a folder.": "아직 설치된 플러그인이 없어요. 추천에서 고르거나 폴더에서 직접 설치하세요.",
-  "{name} settings": "{name} 설정"
+  "{name} settings": "{name} 설정",
+  "Turn this plugin on to change its settings.": "Turn this plugin on to change its settings.",
+  "This plugin has no settings.": "This plugin has no settings.",
+  "Use a different account": "다른 계정 사용"
 }

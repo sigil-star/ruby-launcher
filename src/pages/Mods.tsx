@@ -267,7 +267,8 @@ export function ModsPage({ initialCat }: { initialCat?: string } = {}) {
     try {
       const { customFontName: _n, ...settings } = draft;
       if (strip(draft) !== strip(q.data)) {
-        await call<{ files: number }>("setIngameTheme", settings);
+        const r = await call<{ files: number; failed?: number }>("setIngameTheme", settings);
+        if (r.failed) toast(t("Some Roblox files couldn't be changed. Close Roblox and Ruby will try again."), "error");
         await q.refetch();
       }
       if (gfxDirty && gfx) {
@@ -631,7 +632,7 @@ export function ModsPage({ initialCat }: { initialCat?: string } = {}) {
       <Section
         title="Skybox"
         name={t("Skybox")}
-        sub={t("Replaces Roblox's default sky. Games with their own sky keep theirs.")}
+        sub={t("Only changes Roblox's default sky. Games with their own sky, like RIVALS, won't show it.")}
         action={
           <button className="btn btn-secondary btn-small" onClick={() => call("openSkyboxFolder")}>
             {t("Add skyboxes")}

@@ -138,13 +138,8 @@ fn settings_files() -> Vec<PathBuf> {
     let Some(local) = dirs::data_local_dir() else { return vec![] };
     let root = local.join("Roblox");
     let mut v = vec![root.join("ClientSettings").join("ClientAppSettings.json")];
-    if let Ok(entries) = std::fs::read_dir(root.join("Versions")) {
-        for e in entries.flatten() {
-            let p = e.path();
-            if p.join("RobloxPlayerBeta.exe").is_file() {
-                v.push(p.join("ClientSettings").join("ClientAppSettings.json"));
-            }
-        }
+    for p in crate::roblox::bootstrap::build_dirs("RobloxPlayerBeta.exe") {
+        v.push(p.join("ClientSettings").join("ClientAppSettings.json"));
     }
     v
 }

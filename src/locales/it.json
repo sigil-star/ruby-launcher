@@ -891,7 +891,8 @@
   "Removing an account only forgets it in Ruby. It stays signed in everywhere else.": "Rimuovere un account lo dimentica solo in Ruby. Resta connesso ovunque altrove.",
   "Rename": "Rinomina",
   "Renamed.": "Rinominato.",
-  "Replaces Roblox's default sky. Games with their own sky keep theirs.": "Sostituisce il cielo predefinito di Roblox. I giochi con un proprio cielo mantengono il loro.",
+  "Only changes Roblox's default sky. Games with their own sky, like RIVALS, won't show it.": "Cambia solo il cielo predefinito di Roblox. I giochi con un proprio cielo, come RIVALS, non lo mostreranno.",
+  "Some Roblox files couldn't be changed. Close Roblox and Ruby will try again.": "Non è stato possibile modificare alcuni file di Roblox. Chiudi Roblox e Ruby riproverà.",
   "Reply": "Rispondi",
   "Reply ({n})": "Rispondi ({n})",
   "Reply to message": "Rispondi al messaggio",
@@ -1243,7 +1244,6 @@
   "Use": "Usa",
   "Use Redeem card. Your balance here updates on its own.": "Usa Riscatta carta. Il saldo qui si aggiorna da solo.",
   "Use a PNG, JPG, WebP, GIF, MP4 or WebM file.": "Usa un file PNG, JPG, WebP, GIF, MP4 o WebM.",
-  "Use account from Roblox app": "Usa l'account dell'app Roblox",
   "Use my font": "Usa il mio font",
   "Use the reticle that goes with your cursor": "Usa il mirino abbinato al tuo cursore",
   "Use {name}": "Usa {name}",
@@ -1357,7 +1357,6 @@
   "Your role in this community can't create posts.": "Il tuo ruolo in questa community non può creare post.",
   "Your role in this community can't react here.": "Il tuo ruolo in questa community non può reagire qui.",
   "Your role in this community can't reply to posts.": "Il tuo ruolo in questa community non può rispondere ai post.",
-  "Your session is stored only on this PC, encrypted for your Windows account.": "La tua sessione è salvata solo su questo PC, crittografata per il tuo account Windows.",
   "Your voice chat mic icon: one picture for muted, one for quiet, one for talking.": "L'icona del microfono della chat vocale: un'immagine per muto, una per silenzio, una per quando parli.",
   "Yours": "Tuoi",
   "Yours, plus friends' private servers you've been given access to": "I tuoi, più i server privati degli amici a cui hai accesso",
@@ -1507,5 +1506,8 @@
   "Install from folder": "Installa da cartella",
   "Not reviewed": "Non verificato",
   "No plugins installed yet. Pick one from Featured, or install your own from a folder.": "Nessun plugin installato. Scegline uno in In evidenza o installa il tuo da una cartella.",
-  "{name} settings": "Impostazioni di {name}"
+  "{name} settings": "Impostazioni di {name}",
+  "Turn this plugin on to change its settings.": "Turn this plugin on to change its settings.",
+  "This plugin has no settings.": "This plugin has no settings.",
+  "Use a different account": "Usa un altro account"
 }

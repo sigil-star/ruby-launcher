@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { call, win } from "../lib/ipc";
 import { loadPlugins, usePluginPages, usePluginSettings, type PluginInfo, type PluginSettings } from "../lib/plugins";
@@ -113,11 +113,13 @@ export function Plugins() {
   const [tab, setTab] = useState<"featured" | "installed">("featured");
   const [settingsFor, setSettingsFor] = useState<PluginInfo | null>(null);
   const allSettings = usePluginSettings();
+  const qc = useQueryClient();
   const q = useQuery({ queryKey: ["plugins"], queryFn: () => call<{ plugins: PluginInfo[]; dir: string }>("listPlugins") });
 
   const reload = async () => {
     await loadPlugins(host);
     q.refetch();
+    void qc.invalidateQueries({ queryKey: ["pluginRegistry"] });
   };
 
   const install = async (list: FileList | null) => {
@@ -311,11 +313,11 @@ export function Plugins() {
                     </div>
                   </div>
                   <div className="plugin-card-actions">
-                    {p.enabled && allSettings.some((x) => x.pluginId === p.id) ? (
+                    {(
                       <button className="btn btn-ghost btn-small" onClick={() => setSettingsFor(p)} title={t("Settings")} aria-label={t("{name} settings", { name: p.name })}>
                         <Icon name="gear" size={18} />
                       </button>
-                    ) : null}
+                    )}
                     <button className="btn btn-ghost btn-small" onClick={() => void remove(p)} title={t("Remove")}>
                       <Icon name="x-small" size={16} />
                     </button>
@@ -341,6 +343,11 @@ export function Plugins() {
                 <Icon name="x-small" size={20} />
               </button>
             </div>
+            {!settingsFor.enabled ? (
+              <p className="muted">{t("Turn this plugin on to change its settings.")}</p>
+            ) : !allSettings.some((x) => x.pluginId === settingsFor.id) ? (
+              <p className="muted">{t("This plugin has no settings.")}</p>
+            ) : null}
             {allSettings
               .filter((x) => x.pluginId === settingsFor.id)
               .map((sec) => (

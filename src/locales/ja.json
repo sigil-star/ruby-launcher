@@ -891,7 +891,8 @@
   "Removing an account only forgets it in Ruby. It stays signed in everywhere else.": "アカウントを削除してもRubyから消えるだけです。他の場所ではサインインしたままです。",
   "Rename": "名前を変更",
   "Renamed.": "名前を変更しました。",
-  "Replaces Roblox's default sky. Games with their own sky keep theirs.": "Robloxのデフォルトの空を置き換えます。独自の空を持つゲームはそのままです。",
+  "Only changes Roblox's default sky. Games with their own sky, like RIVALS, won't show it.": "変わるのはRobloxのデフォルトの空だけです。RIVALSのように独自の空を持つゲームでは表示されません。",
+  "Some Roblox files couldn't be changed. Close Roblox and Ruby will try again.": "一部のRobloxファイルを変更できませんでした。Robloxを閉じると、Rubyがもう一度試します。",
   "Reply": "返信",
   "Reply ({n})": "返信({n})",
   "Reply to message": "メッセージに返信",
@@ -1243,7 +1244,6 @@
   "Use": "使用",
   "Use Redeem card. Your balance here updates on its own.": "「カードを引き換え」を使ってください。ここの残高は自動で更新されます。",
   "Use a PNG, JPG, WebP, GIF, MP4 or WebM file.": "PNG、JPG、WebP、GIF、MP4、WebMファイルを使ってください。",
-  "Use account from Roblox app": "Robloxアプリのアカウントを使用",
   "Use my font": "自分のフォントを使用",
   "Use the reticle that goes with your cursor": "カーソルに合った照準を使用",
   "Use {name}": "{name}を使用",
@@ -1357,7 +1357,6 @@
   "Your role in this community can't create posts.": "このコミュニティでのあなたの役割では投稿を作成できません。",
   "Your role in this community can't react here.": "このコミュニティでのあなたの役割ではここにリアクションできません。",
   "Your role in this community can't reply to posts.": "このコミュニティでのあなたの役割では投稿に返信できません。",
-  "Your session is stored only on this PC, encrypted for your Windows account.": "セッションはこのPCにのみ、Windowsアカウント用に暗号化して保存されます。",
   "Your voice chat mic icon: one picture for muted, one for quiet, one for talking.": "ボイスチャットのマイクアイコン: ミュート、静か、会話中の画像を1枚ずつ。",
   "Yours": "自分のもの",
   "Yours, plus friends' private servers you've been given access to": "自分のもの、およびアクセス権を付与されたフレンドのプライベートサーバー",
@@ -1507,5 +1506,8 @@
   "Install from folder": "フォルダからインストール",
   "Not reviewed": "未審査",
   "No plugins installed yet. Pick one from Featured, or install your own from a folder.": "まだプラグインがありません。おすすめから選ぶか、フォルダから自分のをインストールしてください。",
-  "{name} settings": "{name}の設定"
+  "{name} settings": "{name}の設定",
+  "Turn this plugin on to change its settings.": "Turn this plugin on to change its settings.",
+  "This plugin has no settings.": "This plugin has no settings.",
+  "Use a different account": "別のアカウントを使用"
 }

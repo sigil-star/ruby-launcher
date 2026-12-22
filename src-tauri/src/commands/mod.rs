@@ -180,6 +180,7 @@ pub async fn dispatch(
         }
         "removeSavedAccount" => roblox::remove_saved_account(&state, arg_str(&args, 0).unwrap_or("")),
         "signIn" => roblox::login::open_login_window(&app, &state),
+        "robloxAppProfile" => Ok(roblox::roblox_app_profile(&state).await),
         "useRobloxAppSession" => Ok(roblox::use_roblox_app_session(&app, &state).await),
         "signOut" => roblox::sign_out_current_account(&app, &state),
 

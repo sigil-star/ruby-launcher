@@ -891,7 +891,8 @@
   "Removing an account only forgets it in Ruby. It stays signed in everywhere else.": "Bir hesabı kaldırmak onu yalnızca Ruby'de unutur. Diğer her yerde oturumu açık kalır.",
   "Rename": "Yeniden adlandır",
   "Renamed.": "Yeniden adlandırıldı.",
-  "Replaces Roblox's default sky. Games with their own sky keep theirs.": "Roblox'un varsayılan gökyüzünü değiştirir. Kendi gökyüzü olan oyunlar onu korur.",
+  "Only changes Roblox's default sky. Games with their own sky, like RIVALS, won't show it.": "Yalnızca Roblox'un varsayılan gökyüzünü değiştirir. RIVALS gibi kendi gökyüzü olan oyunlarda görünmez.",
+  "Some Roblox files couldn't be changed. Close Roblox and Ruby will try again.": "Bazı Roblox dosyaları değiştirilemedi. Roblox'u kapat, Ruby yeniden deneyecek.",
   "Reply": "Yanıtla",
   "Reply ({n})": "Yanıtla ({n})",
   "Reply to message": "Mesajı yanıtla",
@@ -1243,7 +1244,6 @@
   "Use": "Kullan",
   "Use Redeem card. Your balance here updates on its own.": "Kart kullan'ı seç. Buradaki bakiyen kendiliğinden güncellenir.",
   "Use a PNG, JPG, WebP, GIF, MP4 or WebM file.": "PNG, JPG, WebP, GIF, MP4 veya WebM dosyası kullan.",
-  "Use account from Roblox app": "Roblox uygulamasındaki hesabı kullan",
   "Use my font": "Yazı tipimi kullan",
   "Use the reticle that goes with your cursor": "İmlecine uyan nişangahı kullan",
   "Use {name}": "{name} kullan",
@@ -1357,7 +1357,6 @@
   "Your role in this community can't create posts.": "Bu topluluktaki rolün gönderi oluşturamaz.",
   "Your role in this community can't react here.": "Bu topluluktaki rolün burada tepki veremez.",
   "Your role in this community can't reply to posts.": "Bu topluluktaki rolün gönderilere yanıt veremez.",
-  "Your session is stored only on this PC, encrypted for your Windows account.": "Oturumun yalnızca bu bilgisayarda, Windows hesabın için şifrelenmiş olarak saklanır.",
   "Your voice chat mic icon: one picture for muted, one for quiet, one for talking.": "Sesli sohbet mikrofon simgen: biri sessiz, biri alçak sesli, biri konuşurken için.",
   "Yours": "Seninkiler",
   "Yours, plus friends' private servers you've been given access to": "Seninkiler ve erişim verildiğin arkadaşlarının özel sunucuları",
@@ -1507,5 +1506,8 @@
   "Install from folder": "Klasörden kur",
   "Not reviewed": "İncelenmedi",
   "No plugins installed yet. Pick one from Featured, or install your own from a folder.": "Henüz kurulu eklenti yok. Öne çıkanlardan seç ya da kendininkini bir klasörden kur.",
-  "{name} settings": "{name} ayarları"
+  "{name} settings": "{name} ayarları",
+  "Turn this plugin on to change its settings.": "Turn this plugin on to change its settings.",
+  "This plugin has no settings.": "This plugin has no settings.",
+  "Use a different account": "Başka bir hesap kullan"
 }

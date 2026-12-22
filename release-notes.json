@@ -74,5 +74,30 @@
     "Fixed: plugins failing to load",
     "Fixed: featured plugin icons not showing",
     "A settings cog on each plugin that has options"
+  ],
+  "1.0.16": [
+    "Plugins load correctly now",
+    "Every plugin has a settings cog",
+    "Chroma also colors the Play button on game cards",
+    "Featured plugins show the right Installed state after removing one"
+  ],
+  "1.0.17": [
+    "Plugins now run in a secure sandbox, cut off from your account and Ruby itself",
+    "Friend names load reliably on Home",
+    "Click the page you are on again to scroll to the top and refresh it"
+  ],
+  "1.0.18": [
+    "Wearing a saved outfit works again"
+  ],
+  "1.0.19": [
+    "New sign-in screen: shows the account from your Roblox app, so you can continue in one click",
+    "Skyboxes and other mods are tried again if Roblox was using its files, and come back after Roblox repairs itself",
+    "Ruby finds Roblox when it's installed on another drive",
+    "Fixes for PCs set to Japanese and other languages: folder names, copying text and noticing when you leave a game",
+    "The skybox picker now says which games won't show it",
+    "Fixed Ruby getting stuck on an account Roblox had restricted"
+  ],
+  "1.0.20": [
+    "Simpler sign-in screen, with previews that change on their own"
   ]
 }

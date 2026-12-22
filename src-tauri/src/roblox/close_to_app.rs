@@ -32,10 +32,6 @@ fn client_app_settings_path() -> Option<PathBuf> {
     )
 }
 
-fn versions_path() -> Option<PathBuf> {
-    Some(local_app_data()?.join("Roblox").join("Versions"))
-}
-
 fn read_json_object(path: &std::path::Path) -> Value {
     std::fs::read_to_string(path)
         .ok()
@@ -148,26 +144,15 @@ pub fn enforce_close_to_app_off() {
     }
 
     // 3) per-version ClientAppSettings.json
-    if let Some(versions) = versions_path() {
-        if let Ok(entries) = std::fs::read_dir(versions) {
-            for entry in entries.flatten() {
-                let name = entry.file_name().to_string_lossy().to_string();
-                if !name.starts_with("version-") {
-                    continue;
-                }
-                let path = entry
-                    .path()
-                    .join("ClientSettings")
-                    .join("ClientAppSettings.json");
-                if !path.is_file() {
-                    continue;
-                }
-                let mut settings = read_json_object(&path);
-                if let Some(obj) = settings.as_object_mut() {
-                    if apply_close_flags_to_client_settings(obj) {
-                        let _ = write_json_object(&path, &settings);
-                    }
-                }
+    for dir in crate::roblox::bootstrap::build_dirs("RobloxPlayerBeta.exe") {
+        let path = dir.join("ClientSettings").join("ClientAppSettings.json");
+        if !path.is_file() {
+            continue;
+        }
+        let mut settings = read_json_object(&path);
+        if let Some(obj) = settings.as_object_mut() {
+            if apply_close_flags_to_client_settings(obj) {
+                let _ = write_json_object(&path, &settings);
             }
         }
     }

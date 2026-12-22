@@ -485,12 +485,28 @@ html.reduce-motion .hover-card:hover::before, html.reduce-motion .hover-card:hov
 .notif-thumb .thumb.round { border-radius: 50%; }
 
 /* ── Login ── */
-.login { height: 100vh; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 20%, rgba(var(--blue-rgb), .16), var(--bg) 60%); position: relative; }
-.login-controls { position: absolute; top: 0; right: 0; display: flex; }
-.login-controls button { width: 46px; height: 32px; color: var(--text-2); text-align: center; }
+.login { height: 100vh; display: grid; grid-template-columns: 380px minmax(0, 1fr); background: var(--bg); position: relative; }
+.login-controls { position: absolute; top: 0; right: 0; display: flex; z-index: 1; }
+.login-controls button { width: 46px; height: 32px; color: var(--text-2); display: grid; place-items: center; }
 .login-controls button:hover { background: var(--surface-3); color: var(--text); }
-.login-card { width: 380px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; padding: 36px 32px; background: var(--surface); border-radius: calc(16px * var(--round, 1)); border: 1px solid var(--border); }
-.login-card h1 { font-size: 30px; font-weight: 800; font-style: italic; letter-spacing: 1px; }
+.login-panel { display: flex; flex-direction: column; min-height: 0; padding: 28px 36px; background: var(--surface); overflow-y: auto; }
+.login-brand { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; }
+.login-brand img { border-radius: calc(6px * var(--round, 1)); }
+.login-main { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 24px 0; }
+.login-who { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-bottom: 14px; min-width: 0; }
+.login-who > img, .login-initial { width: 88px; height: 88px; border-radius: 50%; background: var(--surface-3); margin-bottom: 10px; }
+.login-initial { display: grid; place-items: center; font-size: 34px; font-weight: 700; }
+.login-who h1 { font-size: 28px; line-height: 1.2; font-weight: 700; max-width: 100%; }
+.login-who p { max-width: 100%; }
+.login-lead { font-size: 22px; line-height: 1.3; font-weight: 700; margin-bottom: 14px; }
+.login-show { display: flex; flex-direction: column; justify-content: center; gap: 20px; min-width: 0; padding: 44px 40px 32px; }
+.login-shot { position: relative; width: 100%; max-width: calc((100vh - 210px) * 1.6); margin: 0 auto; aspect-ratio: 16 / 10; border: 1px solid var(--border); border-radius: calc(10px * var(--round, 1)); overflow: hidden; background: var(--surface); }
+.login-shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .25s; }
+.login-shot img.on { opacity: 1; }
+.login-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.login-tabs button { padding-top: 12px; border-top: 2px solid var(--border); color: var(--text-2); font-size: 15px; font-weight: 700; text-align: left; }
+.login-tabs button:hover, .login-tabs button.on { color: var(--text); }
+.login-tabs button.on { border-top-color: var(--blue); }
 
 /* ── Notifications ── */
 .notif-anchor { position: relative; }
@@ -1151,7 +1167,7 @@ html.reduce-motion .friend-bubble.enter, html.reduce-motion .friend-bubble.exit 
 /* ── Hover cards, second pass: Play sits below the stats (never over the title) and the lift animates ── */
 .hover-card::before { transform: scale(0.97); transform-origin: top center; transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .hover-card .hc-main .thumb, .hover-card .hc-main .thumb-wrap { transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.hc-dismiss, .hc-play { transform: translateY(4px); transition: opacity 0.18s ease, transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.12s ease; }
+.hc-dismiss, .hc-play { transform: translateY(4px); transition: opacity 0.18s ease, transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .hover-card:hover::before { transform: none; transition-delay: 0.3s; }
 .hover-card:hover .hc-dismiss, .hover-card:hover .hc-play { transform: none; transition-delay: 0.3s; }
 /* Square tiles: room under each scrolling row so the panel and Play button aren't clipped. */
@@ -2419,3 +2435,10 @@ input[type="color"]::-webkit-color-swatch { border: 2px solid rgba(255,255,255,0
 
 .plugin-settings-dialog { width: min(640px, calc(100vw - 48px)); max-height: calc(100vh - 80px); overflow-y: auto; }
 .plugin-settings-dialog .plugin-settings-section { margin-top: 0; }
+
+/* ── Plugin sandbox frames ── */
+.plugin-bg-host { position: fixed; width: 0; height: 0; overflow: hidden; opacity: 0; pointer-events: none; left: -9999px; top: 0; }
+.plugin-bg-frame { width: 0; height: 0; border: 0; }
+.plugin-frame { display: block; width: 100%; height: 40px; border: 0; background: transparent; color-scheme: dark; }
+.plugin-frame-page .plugin-frame { min-height: calc(100vh - 120px); }
+.page-refresh { display: contents; }

@@ -72,7 +72,14 @@ pub fn open(path: &str) -> Result<Value, String> {
 
 pub fn reveal(path: &str) -> Result<Value, String> {
     let p = checked(path)?;
-    std::process::Command::new("explorer").arg(format!("/select,{}", p.display())).spawn().map_err(|e| e.to_string())?;
+    let mut cmd = std::process::Command::new("explorer");
+    #[cfg(windows)]
+    {
+        // Explorer wants the quotes around the path only, not around "/select,".
+        use std::os::windows::process::CommandExt;
+        cmd.raw_arg(format!("/select,\"{}\"", p.display()));
+    }
+    cmd.spawn().map_err(|e| e.to_string())?;
     Ok(json!({ "ok": true }))
 }
 

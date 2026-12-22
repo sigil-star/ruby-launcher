@@ -891,7 +891,8 @@
   "Removing an account only forgets it in Ruby. It stays signed in everywhere else.": "Usunięcie konta tylko zapomina je w Ruby. Pozostaje zalogowane wszędzie indziej.",
   "Rename": "Zmień nazwę",
   "Renamed.": "Zmieniono nazwę.",
-  "Replaces Roblox's default sky. Games with their own sky keep theirs.": "Zastępuje domyślne niebo Roblox. Gry z własnym niebem zachowują swoje.",
+  "Only changes Roblox's default sky. Games with their own sky, like RIVALS, won't show it.": "Zmienia tylko domyślne niebo Roblox. Gry z własnym niebem, takie jak RIVALS, go nie pokażą.",
+  "Some Roblox files couldn't be changed. Close Roblox and Ruby will try again.": "Nie udało się zmienić niektórych plików Roblox. Zamknij Roblox, a Ruby spróbuje ponownie.",
   "Reply": "Odpowiedz",
   "Reply ({n})": "Odpowiedz ({n})",
   "Reply to message": "Odpowiedz na wiadomość",
@@ -1243,7 +1244,6 @@
   "Use": "Użyj",
   "Use Redeem card. Your balance here updates on its own.": "Użyj opcji Zrealizuj kartę. Saldo tutaj zaktualizuje się samo.",
   "Use a PNG, JPG, WebP, GIF, MP4 or WebM file.": "Użyj pliku PNG, JPG, WebP, GIF, MP4 lub WebM.",
-  "Use account from Roblox app": "Użyj konta z aplikacji Roblox",
   "Use my font": "Użyj mojej czcionki",
   "Use the reticle that goes with your cursor": "Użyj celownika pasującego do kursora",
   "Use {name}": "Użyj {name}",
@@ -1357,7 +1357,6 @@
   "Your role in this community can't create posts.": "Twoja rola w tej społeczności nie pozwala tworzyć postów.",
   "Your role in this community can't react here.": "Twoja rola w tej społeczności nie pozwala tu reagować.",
   "Your role in this community can't reply to posts.": "Twoja rola w tej społeczności nie pozwala odpowiadać na posty.",
-  "Your session is stored only on this PC, encrypted for your Windows account.": "Twoja sesja jest przechowywana tylko na tym komputerze, zaszyfrowana dla Twojego konta Windows.",
   "Your voice chat mic icon: one picture for muted, one for quiet, one for talking.": "Ikona mikrofonu czatu głosowego: jeden obraz dla wyciszenia, jeden dla ciszy, jeden dla mówienia.",
   "Yours": "Twoje",
   "Yours, plus friends' private servers you've been given access to": "Twoje oraz prywatne serwery znajomych, do których masz dostęp",
@@ -1507,5 +1506,8 @@
   "Install from folder": "Zainstaluj z folderu",
   "Not reviewed": "Niesprawdzona",
   "No plugins installed yet. Pick one from Featured, or install your own from a folder.": "Brak zainstalowanych wtyczek. Wybierz z Polecanych albo zainstaluj własną z folderu.",
-  "{name} settings": "Ustawienia: {name}"
+  "{name} settings": "Ustawienia: {name}",
+  "Turn this plugin on to change its settings.": "Turn this plugin on to change its settings.",
+  "This plugin has no settings.": "This plugin has no settings.",
+  "Use a different account": "Użyj innego konta"
 }

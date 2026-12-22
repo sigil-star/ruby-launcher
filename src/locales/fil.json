@@ -891,7 +891,8 @@
   "Removing an account only forgets it in Ruby. It stays signed in everywhere else.": "Ang pag-alis ng account ay kinakalimutan lang ito sa Ruby. Nananatili itong naka-sign in sa ibang lugar.",
   "Rename": "Palitan ang pangalan",
   "Renamed.": "Napalitan ang pangalan.",
-  "Replaces Roblox's default sky. Games with their own sky keep theirs.": "Pinapalitan ang default na langit ng Roblox. Pinapanatili ng mga larong may sariling langit ang kanila.",
+  "Only changes Roblox's default sky. Games with their own sky, like RIVALS, won't show it.": "Default na langit lang ng Roblox ang binabago. Hindi ito lalabas sa mga larong may sariling langit, tulad ng RIVALS.",
+  "Some Roblox files couldn't be changed. Close Roblox and Ruby will try again.": "Hindi mabago ang ilang file ng Roblox. Isara ang Roblox at susubukan ulit ng Ruby.",
   "Reply": "Sumagot",
   "Reply ({n})": "Sumagot ({n})",
   "Reply to message": "Sagutin ang mensahe",
@@ -1243,7 +1244,6 @@
   "Use": "Gamitin",
   "Use Redeem card. Your balance here updates on its own.": "Gamitin ang I-redeem ang card. Kusang nag-a-update ang iyong balanse dito.",
   "Use a PNG, JPG, WebP, GIF, MP4 or WebM file.": "Gumamit ng PNG, JPG, WebP, GIF, MP4 o WebM na file.",
-  "Use account from Roblox app": "Gamitin ang account mula sa Roblox app",
   "Use my font": "Gamitin ang aking font",
   "Use the reticle that goes with your cursor": "Gamitin ang reticle na tugma sa iyong cursor",
   "Use {name}": "Gamitin ang {name}",
@@ -1357,7 +1357,6 @@
   "Your role in this community can't create posts.": "Hindi makagawa ng post ang iyong role sa community na ito.",
   "Your role in this community can't react here.": "Hindi makapag-react dito ang iyong role sa community na ito.",
   "Your role in this community can't reply to posts.": "Hindi makasagot sa mga post ang iyong role sa community na ito.",
-  "Your session is stored only on this PC, encrypted for your Windows account.": "Nakatago lang sa PC na ito ang iyong session, naka-encrypt para sa iyong Windows account.",
   "Your voice chat mic icon: one picture for muted, one for quiet, one for talking.": "Ang mic icon ng iyong voice chat: isang larawan para sa muted, isa para sa tahimik, isa para sa nagsasalita.",
   "Yours": "Sa iyo",
   "Yours, plus friends' private servers you've been given access to": "Sa iyo, kasama ang mga private server ng kaibigan na binigyan ka ng access",
@@ -1507,5 +1506,8 @@
   "Install from folder": "I-install mula sa folder",
   "Not reviewed": "Hindi nasuri",
   "No plugins installed yet. Pick one from Featured, or install your own from a folder.": "Wala pang naka-install na plugin. Pumili sa Itinatampok, o i-install ang sa iyo mula sa folder.",
-  "{name} settings": "Mga setting ng {name}"
+  "{name} settings": "Mga setting ng {name}",
+  "Turn this plugin on to change its settings.": "Turn this plugin on to change its settings.",
+  "This plugin has no settings.": "This plugin has no settings.",
+  "Use a different account": "Gumamit ng ibang account"
 }

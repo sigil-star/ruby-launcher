@@ -891,7 +891,8 @@
   "Removing an account only forgets it in Ruby. It stays signed in everywhere else.": "إزالة حساب تجعل Ruby ينساه فقط. يبقى مسجّلًا في كل مكان آخر.",
   "Rename": "إعادة التسمية",
   "Renamed.": "تمت إعادة التسمية.",
-  "Replaces Roblox's default sky. Games with their own sky keep theirs.": "يستبدل سماء Roblox الافتراضية. الألعاب ذات السماء الخاصة تحتفظ بها.",
+  "Only changes Roblox's default sky. Games with their own sky, like RIVALS, won't show it.": "يغيّر سماء Roblox الافتراضية فقط. الألعاب ذات السماء الخاصة، مثل RIVALS، لن تعرضها.",
+  "Some Roblox files couldn't be changed. Close Roblox and Ruby will try again.": "تعذّر تغيير بعض ملفات Roblox. أغلق Roblox وسيحاول Ruby مرة أخرى.",
   "Reply": "رد",
   "Reply ({n})": "رد ({n})",
   "Reply to message": "الرد على الرسالة",
@@ -1243,7 +1244,6 @@
   "Use": "استخدام",
   "Use Redeem card. Your balance here updates on its own.": "استخدم استرداد البطاقة. يتحدث رصيدك هنا تلقائيًا.",
   "Use a PNG, JPG, WebP, GIF, MP4 or WebM file.": "استخدم ملف PNG أو JPG أو WebP أو GIF أو MP4 أو WebM.",
-  "Use account from Roblox app": "استخدام الحساب من تطبيق Roblox",
   "Use my font": "استخدام خطي",
   "Use the reticle that goes with your cursor": "استخدام علامة التصويب المطابقة لمؤشرك",
   "Use {name}": "استخدام {name}",
@@ -1357,7 +1357,6 @@
   "Your role in this community can't create posts.": "دورك في هذا المجتمع لا يسمح بإنشاء منشورات.",
   "Your role in this community can't react here.": "دورك في هذا المجتمع لا يسمح بالتفاعل هنا.",
   "Your role in this community can't reply to posts.": "دورك في هذا المجتمع لا يسمح بالرد على المنشورات.",
-  "Your session is stored only on this PC, encrypted for your Windows account.": "جلستك مخزّنة على هذا الكمبيوتر فقط، مشفّرة لحساب Windows الخاص بك.",
   "Your voice chat mic icon: one picture for muted, one for quiet, one for talking.": "أيقونة ميكروفون الدردشة الصوتية: صورة للكتم، وصورة للهدوء، وصورة للتحدث.",
   "Yours": "خاصتك",
   "Yours, plus friends' private servers you've been given access to": "خاصتك، بالإضافة إلى الخوادم الخاصة للأصدقاء التي مُنحت الوصول إليها",
@@ -1507,5 +1506,8 @@
   "Install from folder": "التثبيت من مجلد",
   "Not reviewed": "غير مراجَعة",
   "No plugins installed yet. Pick one from Featured, or install your own from a folder.": "لا توجد إضافات مثبتة بعد. اختر واحدة من المميزة أو ثبّت إضافتك من مجلد.",
-  "{name} settings": "إعدادات {name}"
+  "{name} settings": "إعدادات {name}",
+  "Turn this plugin on to change its settings.": "Turn this plugin on to change its settings.",
+  "This plugin has no settings.": "This plugin has no settings.",
+  "Use a different account": "استخدام حساب آخر"
 }

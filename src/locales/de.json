@@ -891,7 +891,8 @@
   "Removing an account only forgets it in Ruby. It stays signed in everywhere else.": "Beim Entfernen eines Kontos vergisst Ruby es nur. Überall sonst bleibt es angemeldet.",
   "Rename": "Umbenennen",
   "Renamed.": "Umbenannt.",
-  "Replaces Roblox's default sky. Games with their own sky keep theirs.": "Ersetzt den Standardhimmel von Roblox. Spiele mit eigenem Himmel behalten ihn.",
+  "Only changes Roblox's default sky. Games with their own sky, like RIVALS, won't show it.": "Ändert nur den Standardhimmel von Roblox. Spiele mit eigenem Himmel, wie RIVALS, zeigen ihn nicht.",
+  "Some Roblox files couldn't be changed. Close Roblox and Ruby will try again.": "Einige Roblox-Dateien konnten nicht geändert werden. Schließe Roblox, dann versucht Ruby es erneut.",
   "Reply": "Antworten",
   "Reply ({n})": "Antworten ({n})",
   "Reply to message": "Auf Nachricht antworten",
@@ -1243,7 +1244,6 @@
   "Use": "Verwenden",
   "Use Redeem card. Your balance here updates on its own.": "Nutze „Karte einlösen“. Dein Guthaben hier aktualisiert sich von selbst.",
   "Use a PNG, JPG, WebP, GIF, MP4 or WebM file.": "Verwende eine PNG-, JPG-, WebP-, GIF-, MP4- oder WebM-Datei.",
-  "Use account from Roblox app": "Konto aus der Roblox-App verwenden",
   "Use my font": "Meine Schriftart verwenden",
   "Use the reticle that goes with your cursor": "Das zum Cursor passende Fadenkreuz verwenden",
   "Use {name}": "{name} verwenden",
@@ -1357,7 +1357,6 @@
   "Your role in this community can't create posts.": "Deine Rolle in dieser Community kann keine Beiträge erstellen.",
   "Your role in this community can't react here.": "Deine Rolle in dieser Community kann hier nicht reagieren.",
   "Your role in this community can't reply to posts.": "Deine Rolle in dieser Community kann nicht auf Beiträge antworten.",
-  "Your session is stored only on this PC, encrypted for your Windows account.": "Deine Sitzung wird nur auf diesem PC gespeichert, verschlüsselt für dein Windows-Konto.",
   "Your voice chat mic icon: one picture for muted, one for quiet, one for talking.": "Dein Mikrofonsymbol im Sprachchat: ein Bild für stumm, eins für leise, eins für sprechend.",
   "Yours": "Deine",
   "Yours, plus friends' private servers you've been given access to": "Deine, plus private Server von Freunden, zu denen du Zugang hast",
@@ -1507,5 +1506,8 @@
   "Install from folder": "Aus Ordner installieren",
   "Not reviewed": "Nicht geprüft",
   "No plugins installed yet. Pick one from Featured, or install your own from a folder.": "Noch keine Plugins installiert. Wähle eins unter Empfohlen oder installiere dein eigenes aus einem Ordner.",
-  "{name} settings": "Einstellungen für {name}"
+  "{name} settings": "Einstellungen für {name}",
+  "Turn this plugin on to change its settings.": "Turn this plugin on to change its settings.",
+  "This plugin has no settings.": "This plugin has no settings.",
+  "Use a different account": "Anderes Konto verwenden"
 }

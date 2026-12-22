@@ -891,7 +891,8 @@
   "Removing an account only forgets it in Ruby. It stays signed in everywhere else.": "移除帳號只會讓 Ruby 忘記它。在其他地方仍會保持登入。",
   "Rename": "重新命名",
   "Renamed.": "已重新命名。",
-  "Replaces Roblox's default sky. Games with their own sky keep theirs.": "取代 Roblox 的預設天空。有自訂天空的遊戲會保留原有天空。",
+  "Only changes Roblox's default sky. Games with their own sky, like RIVALS, won't show it.": "只會更改 Roblox 的預設天空。有自訂天空的遊戲（如 RIVALS）不會顯示。",
+  "Some Roblox files couldn't be changed. Close Roblox and Ruby will try again.": "部分 Roblox 檔案無法變更。關閉 Roblox 後，Ruby 會再試一次。",
   "Reply": "回覆",
   "Reply ({n})": "回覆（{n}）",
   "Reply to message": "回覆訊息",
@@ -1243,7 +1244,6 @@
   "Use": "使用",
   "Use Redeem card. Your balance here updates on its own.": "請使用「兌換卡片」。這裡的餘額會自動更新。",
   "Use a PNG, JPG, WebP, GIF, MP4 or WebM file.": "請使用 PNG、JPG、WebP、GIF、MP4 或 WebM 檔案。",
-  "Use account from Roblox app": "使用 Roblox 應用程式中的帳號",
   "Use my font": "使用我的字型",
   "Use the reticle that goes with your cursor": "使用與游標搭配的準星",
   "Use {name}": "使用 {name}",
@@ -1357,7 +1357,6 @@
   "Your role in this community can't create posts.": "你在此社群的角色無法建立貼文。",
   "Your role in this community can't react here.": "你在此社群的角色無法在此回應。",
   "Your role in this community can't reply to posts.": "你在此社群的角色無法回覆貼文。",
-  "Your session is stored only on this PC, encrypted for your Windows account.": "你的工作階段只會儲存在這台電腦上，並以你的 Windows 帳號加密。",
   "Your voice chat mic icon: one picture for muted, one for quiet, one for talking.": "你的語音聊天麥克風圖示：靜音、安靜和說話時各一張圖片。",
   "Yours": "你的",
   "Yours, plus friends' private servers you've been given access to": "你的，以及你已獲得存取權的好友私人伺服器",
@@ -1507,5 +1506,8 @@
   "Install from folder": "從資料夾安裝",
   "Not reviewed": "未審核",
   "No plugins installed yet. Pick one from Featured, or install your own from a folder.": "還沒有安裝外掛。從「精選」挑一個，或從資料夾安裝你自己的外掛。",
-  "{name} settings": "{name} 設定"
+  "{name} settings": "{name} 設定",
+  "Turn this plugin on to change its settings.": "Turn this plugin on to change its settings.",
+  "This plugin has no settings.": "This plugin has no settings.",
+  "Use a different account": "使用其他帳號"
 }

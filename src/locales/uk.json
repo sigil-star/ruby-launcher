@@ -891,7 +891,8 @@
   "Removing an account only forgets it in Ruby. It stays signed in everywhere else.": "Видалення акаунта лише прибирає його з Ruby. Усюди інде вхід зберігається.",
   "Rename": "Перейменувати",
   "Renamed.": "Перейменовано.",
-  "Replaces Roblox's default sky. Games with their own sky keep theirs.": "Замінює стандартне небо Roblox. Ігри з власним небом зберігають його.",
+  "Only changes Roblox's default sky. Games with their own sky, like RIVALS, won't show it.": "Змінює лише стандартне небо Roblox. В іграх із власним небом, як-от RIVALS, воно не з'явиться.",
+  "Some Roblox files couldn't be changed. Close Roblox and Ruby will try again.": "Не вдалося змінити деякі файли Roblox. Закрийте Roblox, і Ruby спробує ще раз.",
   "Reply": "Відповісти",
   "Reply ({n})": "Відповіді ({n})",
   "Reply to message": "Відповісти на повідомлення",
@@ -1243,7 +1244,6 @@
   "Use": "Використати",
   "Use Redeem card. Your balance here updates on its own.": "Скористайтеся «Активувати картку». Баланс тут оновиться сам.",
   "Use a PNG, JPG, WebP, GIF, MP4 or WebM file.": "Використайте файл PNG, JPG, WebP, GIF, MP4 або WebM.",
-  "Use account from Roblox app": "Використати акаунт із застосунку Roblox",
   "Use my font": "Використати мій шрифт",
   "Use the reticle that goes with your cursor": "Використовувати приціл, що відповідає курсору",
   "Use {name}": "Використати {name}",
@@ -1357,7 +1357,6 @@
   "Your role in this community can't create posts.": "Ваша роль у цій спільноті не може створювати дописи.",
   "Your role in this community can't react here.": "Ваша роль у цій спільноті не може тут реагувати.",
   "Your role in this community can't reply to posts.": "Ваша роль у цій спільноті не може відповідати на дописи.",
-  "Your session is stored only on this PC, encrypted for your Windows account.": "Ваша сесія зберігається лише на цьому ПК, зашифрована для вашого облікового запису Windows.",
   "Your voice chat mic icon: one picture for muted, one for quiet, one for talking.": "Значок мікрофона голосового чату: одне зображення для вимкненого, одне для тиші, одне для розмови.",
   "Yours": "Ваші",
   "Yours, plus friends' private servers you've been given access to": "Ваші, а також приватні сервери друзів, до яких вам надано доступ",
@@ -1507,5 +1506,8 @@
   "Install from folder": "Встановити з теки",
   "Not reviewed": "Не перевірено",
   "No plugins installed yet. Pick one from Featured, or install your own from a folder.": "Плагінів ще немає. Виберіть у «Рекомендованих» або встановіть свій із теки.",
-  "{name} settings": "Налаштування {name}"
+  "{name} settings": "Налаштування {name}",
+  "Turn this plugin on to change its settings.": "Turn this plugin on to change its settings.",
+  "This plugin has no settings.": "This plugin has no settings.",
+  "Use a different account": "Використати інший акаунт"
 }

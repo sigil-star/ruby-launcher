@@ -15,7 +15,7 @@ import { UpdateBanner } from "../components/UpdateBanner";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { ModerationBanner } from "../components/ModerationBanner";
 import { tradeCount } from "../lib/trades";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 import { friendRequestCount, session, unreadNotifications } from "../lib/api";
 import { call, rbx, win } from "../lib/ipc";
@@ -342,6 +342,17 @@ export function Shell({ children }: { children: ReactNode }) {
       </div>
     ) : null;
 
+  // Like mobile apps: tapping the button for the page you're on scrolls it to the top and
+  // reloads it, instead of doing nothing.
+  const qc = useQueryClient();
+  const [refreshKey, setRefreshKey] = useState(0);
+  const open = (r: Parameters<typeof go>[0]) => {
+    if (JSON.stringify(r) !== JSON.stringify(route)) return go(r);
+    document.querySelector(".content")?.scrollTo({ top: 0, behavior: "smooth" });
+    setRefreshKey((k) => k + 1);
+    void qc.invalidateQueries({ type: "active" });
+  };
+
   return (
     <div className="shell">
       <AppBackground />
@@ -358,22 +369,22 @@ export function Shell({ children }: { children: ReactNode }) {
           <Icon name="three-bars-horizontal" size={24} />
           {newRequests ? <span className="dot-badge" /> : null}
         </button>
-        <RailButton icon="house" label={t("Home")} active={["home", "game", "search", "list"].includes(route.name)} onClick={() => go({ name: "home" })} />
-        <RailButton icon="chat" label={t("Chat")} active={route.name === "chat"} dot={chatDot} onClick={() => go({ name: "chat" })} />
-        <RailButton icon="paint-brush" label={t("Customize")} active={route.name === "mods"} onClick={() => go({ name: "mods" })} />
-        <RailButton icon="puzzle" label={t("Plugins")} active={route.name === "plugins" || route.name === "plugin"} onClick={() => go({ name: "plugins" })} />
-        <RailButton label={t("Me")} active={route.name === "avatar" || (route.name === "profile" && route.userId === me.id)} onClick={() => go({ name: "avatar" })}>
+        <RailButton icon="house" label={t("Home")} active={["home", "game", "search", "list"].includes(route.name)} onClick={() => open({ name: "home" })} />
+        <RailButton icon="chat" label={t("Chat")} active={route.name === "chat"} dot={chatDot} onClick={() => open({ name: "chat" })} />
+        <RailButton icon="paint-brush" label={t("Customize")} active={route.name === "mods"} onClick={() => open({ name: "mods" })} />
+        <RailButton icon="puzzle" label={t("Plugins")} active={route.name === "plugins" || route.name === "plugin"} onClick={() => open({ name: "plugins" })} />
+        <RailButton label={t("Me")} active={route.name === "avatar" || (route.name === "profile" && route.userId === me.id)} onClick={() => open({ name: "avatar" })}>
           <Headshot userId={me.id} size={28} />
         </RailButton>
         <div className="rail-spacer" data-tauri-drag-region />
-        <RailButton icon="gear" label={t("Settings")} active={route.name === "rubySettings" || route.name === "client"} onClick={() => go({ name: "rubySettings" })} />
+        <RailButton icon="gear" label={t("Settings")} active={route.name === "rubySettings" || route.name === "client"} onClick={() => open({ name: "rubySettings" })} />
         {pluginPages.map((p) => (
           <RailButton
             key={`${p.pluginId}:${p.id}`}
             icon={(p.icon as IconName) ?? "puzzle"}
             label={p.label}
             active={route.name === "plugin" && route.pluginId === p.pluginId && route.pageId === p.id}
-            onClick={() => go({ name: "plugin", pluginId: p.pluginId, pageId: p.id })}
+            onClick={() => open({ name: "plugin", pluginId: p.pluginId, pageId: p.id })}
           >
             {p.iconUrl ? <img className="rail-plugin-icon" src={p.iconUrl} alt="" draggable={false} /> : undefined}
           </RailButton>
@@ -385,8 +396,8 @@ export function Shell({ children }: { children: ReactNode }) {
         <main className="content">
           <UpdateBanner />
           <ModerationBanner />
-          <ErrorBoundary resetKey={JSON.stringify(route)} onHome={() => go({ name: "home" })}>
-            {children}
+          <ErrorBoundary resetKey={JSON.stringify(route) + refreshKey} onHome={() => go({ name: "home" })}>
+            <div key={refreshKey} className="page-refresh">{children}</div>
           </ErrorBoundary>
         </main>
       </div>

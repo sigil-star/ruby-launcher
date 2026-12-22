@@ -891,7 +891,8 @@
   "Removing an account only forgets it in Ruby. It stays signed in everywhere else.": "Att ta bort ett konto glömmer det bara i Ruby. Det förblir inloggat överallt annars.",
   "Rename": "Byt namn",
   "Renamed.": "Namnet ändrat.",
-  "Replaces Roblox's default sky. Games with their own sky keep theirs.": "Ersätter Roblox standardhimmel. Spel med egen himmel behåller sin.",
+  "Only changes Roblox's default sky. Games with their own sky, like RIVALS, won't show it.": "Ändrar bara Roblox standardhimmel. Spel med egen himmel, som RIVALS, visar den inte.",
+  "Some Roblox files couldn't be changed. Close Roblox and Ruby will try again.": "Vissa Roblox-filer kunde inte ändras. Stäng Roblox så försöker Ruby igen.",
   "Reply": "Svara",
   "Reply ({n})": "Svar ({n})",
   "Reply to message": "Svara på meddelande",
@@ -1243,7 +1244,6 @@
   "Use": "Använd",
   "Use Redeem card. Your balance here updates on its own.": "Använd Lös in kort. Ditt saldo här uppdateras av sig självt.",
   "Use a PNG, JPG, WebP, GIF, MP4 or WebM file.": "Använd en PNG-, JPG-, WebP-, GIF-, MP4- eller WebM-fil.",
-  "Use account from Roblox app": "Använd konto från Roblox-appen",
   "Use my font": "Använd mitt typsnitt",
   "Use the reticle that goes with your cursor": "Använd siktet som hör till din muspekare",
   "Use {name}": "Använd {name}",
@@ -1357,7 +1357,6 @@
   "Your role in this community can't create posts.": "Din roll i den här communityn kan inte skapa inlägg.",
   "Your role in this community can't react here.": "Din roll i den här communityn kan inte reagera här.",
   "Your role in this community can't reply to posts.": "Din roll i den här communityn kan inte svara på inlägg.",
-  "Your session is stored only on this PC, encrypted for your Windows account.": "Din session lagras bara på den här datorn, krypterad för ditt Windows-konto.",
   "Your voice chat mic icon: one picture for muted, one for quiet, one for talking.": "Mikrofonikonen för röstchatt: en bild för avstängd, en för tyst, en för pratar.",
   "Yours": "Dina",
   "Yours, plus friends' private servers you've been given access to": "Dina, plus vänners privata servrar du fått åtkomst till",
@@ -1507,5 +1506,8 @@
   "Install from folder": "Installera från mapp",
   "Not reviewed": "Ej granskad",
   "No plugins installed yet. Pick one from Featured, or install your own from a folder.": "Inga plugins installerade än. Välj ett från Utvalda, eller installera ditt eget från en mapp.",
-  "{name} settings": "Inställningar för {name}"
+  "{name} settings": "Inställningar för {name}",
+  "Turn this plugin on to change its settings.": "Turn this plugin on to change its settings.",
+  "This plugin has no settings.": "This plugin has no settings.",
+  "Use a different account": "Använd ett annat konto"
 }

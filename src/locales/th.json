@@ -891,7 +891,8 @@
   "Removing an account only forgets it in Ruby. It stays signed in everywhere else.": "การลบบัญชีเป็นเพียงการลืมบัญชีใน Ruby ยังคงลงชื่อเข้าใช้ในที่อื่นๆ",
   "Rename": "เปลี่ยนชื่อ",
   "Renamed.": "เปลี่ยนชื่อแล้ว",
-  "Replaces Roblox's default sky. Games with their own sky keep theirs.": "แทนที่ท้องฟ้าเริ่มต้นของ Roblox เกมที่มีท้องฟ้าของตัวเองจะใช้ของเกมนั้น",
+  "Only changes Roblox's default sky. Games with their own sky, like RIVALS, won't show it.": "เปลี่ยนเฉพาะท้องฟ้าเริ่มต้นของ Roblox เกมที่มีท้องฟ้าของตัวเอง เช่น RIVALS จะไม่แสดง",
+  "Some Roblox files couldn't be changed. Close Roblox and Ruby will try again.": "เปลี่ยนไฟล์ Roblox บางไฟล์ไม่ได้ ปิด Roblox แล้ว Ruby จะลองอีกครั้ง",
   "Reply": "ตอบกลับ",
   "Reply ({n})": "ตอบกลับ ({n})",
   "Reply to message": "ตอบกลับข้อความ",
@@ -1243,7 +1244,6 @@
   "Use": "ใช้",
   "Use Redeem card. Your balance here updates on its own.": "ใช้ แลกบัตร ยอดเงินของคุณที่นี่จะอัปเดตเอง",
   "Use a PNG, JPG, WebP, GIF, MP4 or WebM file.": "ใช้ไฟล์ PNG, JPG, WebP, GIF, MP4 หรือ WebM",
-  "Use account from Roblox app": "ใช้บัญชีจากแอป Roblox",
   "Use my font": "ใช้ฟอนต์ของฉัน",
   "Use the reticle that goes with your cursor": "ใช้เป้าเล็งที่เข้ากับเคอร์เซอร์ของคุณ",
   "Use {name}": "ใช้ {name}",
@@ -1357,7 +1357,6 @@
   "Your role in this community can't create posts.": "บทบาทของคุณในชุมชนนี้สร้างโพสต์ไม่ได้",
   "Your role in this community can't react here.": "บทบาทของคุณในชุมชนนี้แสดงรีแอคชันที่นี่ไม่ได้",
   "Your role in this community can't reply to posts.": "บทบาทของคุณในชุมชนนี้ตอบกลับโพสต์ไม่ได้",
-  "Your session is stored only on this PC, encrypted for your Windows account.": "เซสชันของคุณเก็บไว้บนพีซีนี้เท่านั้น เข้ารหัสสำหรับบัญชี Windows ของคุณ",
   "Your voice chat mic icon: one picture for muted, one for quiet, one for talking.": "ไอคอนไมค์แชทเสียงของคุณ: รูปหนึ่งสำหรับปิดเสียง รูปหนึ่งสำหรับเงียบ รูปหนึ่งสำหรับกำลังพูด",
   "Yours": "ของคุณ",
   "Yours, plus friends' private servers you've been given access to": "ของคุณ รวมถึงเซิร์ฟเวอร์ส่วนตัวของเพื่อนที่คุณได้รับสิทธิ์",
@@ -1507,5 +1506,8 @@
   "Install from folder": "ติดตั้งจากโฟลเดอร์",
   "Not reviewed": "ยังไม่ตรวจ",
   "No plugins installed yet. Pick one from Featured, or install your own from a folder.": "ยังไม่มีปลั๊กอินที่ติดตั้ง เลือกจากแนะนำ หรือติดตั้งของคุณเองจากโฟลเดอร์",
-  "{name} settings": "การตั้งค่า {name}"
+  "{name} settings": "การตั้งค่า {name}",
+  "Turn this plugin on to change its settings.": "Turn this plugin on to change its settings.",
+  "This plugin has no settings.": "This plugin has no settings.",
+  "Use a different account": "ใช้บัญชีอื่น"
 }

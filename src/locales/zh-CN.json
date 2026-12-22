@@ -891,7 +891,8 @@
   "Removing an account only forgets it in Ruby. It stays signed in everywhere else.": "移除账户只会让 Ruby 忘记它。在其他地方仍保持登录。",
   "Rename": "重命名",
   "Renamed.": "已重命名。",
-  "Replaces Roblox's default sky. Games with their own sky keep theirs.": "替换 Roblox 的默认天空。自带天空的游戏保持不变。",
+  "Only changes Roblox's default sky. Games with their own sky, like RIVALS, won't show it.": "只更改 Roblox 的默认天空。自带天空的游戏（如 RIVALS）不会显示。",
+  "Some Roblox files couldn't be changed. Close Roblox and Ruby will try again.": "部分 Roblox 文件无法更改。关闭 Roblox 后，Ruby 会重试。",
   "Reply": "回复",
   "Reply ({n})": "回复（{n}）",
   "Reply to message": "回复消息",
@@ -1243,7 +1244,6 @@
   "Use": "使用",
   "Use Redeem card. Your balance here updates on its own.": "使用“兑换卡”。此处余额会自动更新。",
   "Use a PNG, JPG, WebP, GIF, MP4 or WebM file.": "请使用 PNG、JPG、WebP、GIF、MP4 或 WebM 文件。",
-  "Use account from Roblox app": "使用 Roblox 应用中的账户",
   "Use my font": "使用我的字体",
   "Use the reticle that goes with your cursor": "使用与光标配套的准星",
   "Use {name}": "使用 {name}",
@@ -1357,7 +1357,6 @@
   "Your role in this community can't create posts.": "你在此社群的角色无法发布帖子。",
   "Your role in this community can't react here.": "你在此社群的角色无法在此回应。",
   "Your role in this community can't reply to posts.": "你在此社群的角色无法回复帖子。",
-  "Your session is stored only on this PC, encrypted for your Windows account.": "你的会话仅保存在此电脑上，并针对你的 Windows 账户加密。",
   "Your voice chat mic icon: one picture for muted, one for quiet, one for talking.": "你的语音聊天麦克风图标：静音、安静、说话各一张图片。",
   "Yours": "你的",
   "Yours, plus friends' private servers you've been given access to": "你的私人服务器，以及好友授予你访问权限的私人服务器",
@@ -1507,5 +1506,8 @@
   "Install from folder": "从文件夹安装",
   "Not reviewed": "未审核",
   "No plugins installed yet. Pick one from Featured, or install your own from a folder.": "还没有安装插件。从“精选”中挑一个，或从文件夹安装你自己的插件。",
-  "{name} settings": "{name} 设置"
+  "{name} settings": "{name} 设置",
+  "Turn this plugin on to change its settings.": "Turn this plugin on to change its settings.",
+  "This plugin has no settings.": "This plugin has no settings.",
+  "Use a different account": "使用其他账号"
 }

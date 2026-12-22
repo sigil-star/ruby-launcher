@@ -11,6 +11,8 @@ export type Me = {
   hasVerifiedBadge?: boolean;
 };
 
+/** Who the Roblox app on this PC is signed in as. */
+export type AppAccount = { userId: number; name: string; displayName: string; avatar: string | null };
 export type SavedAccount = { id: string; userId: number; username: string; displayName?: string };
 
 export type GameSummary = {
@@ -72,6 +74,7 @@ export const session = {
   switchAccount: (id: string) => call("switchSavedAccount", id),
   removeAccount: (id: string) => call("removeSavedAccount", id),
   signIn: () => call("signIn"),
+  robloxAppProfile: () => call<{ account: AppAccount | null }>("robloxAppProfile"),
   useRobloxAppSession: () => call<{ ok: boolean; error?: string }>("useRobloxAppSession"),
   signOut: () => call("signOut"),
 };
@@ -106,9 +109,11 @@ export async function usersByIds(ids: number[]): Promise<Map<number, UserName>> 
   await Promise.all(
     chunks.map(async (c, i) => {
       await sleep(i * 120); // stagger: users.roblox.com rate-limits bursts
-      let res = await fetchChunk(c).catch((e) => (e instanceof RobloxError && e.status === 429 ? null : Promise.reject(e))).catch(() => null);
-      if (!res) {
-        await sleep(1500);
+      // Roblox often rate-limits this; back off and try a few times before giving up.
+      let res = await fetchChunk(c).catch(() => null);
+      for (const wait of [1500, 4000]) {
+        if (res) break;
+        await sleep(wait);
         res = await fetchChunk(c).catch(() => null);
       }
       res?.data.forEach((u) => nameCache.set(u.id, u));
@@ -146,10 +151,17 @@ const friendsCache = new Map<number, { at: number; p: Promise<Friend[]> }>();
 export function friends(userId: number): Promise<Friend[]> {
   const hit = friendsCache.get(userId);
   if (hit && Date.now() - hit.at < 20_000) return hit.p;
-  const p = loadFriends(userId).catch((e) => {
-    friendsCache.delete(userId);
-    throw e;
-  });
+  const p = loadFriends(userId).then(
+    (list) => {
+      // Some names didn't load (rate limit): don't keep this result, so the next refresh retries.
+      if (list.some((f) => !f.displayName)) friendsCache.delete(userId);
+      return list;
+    },
+    (e) => {
+      friendsCache.delete(userId);
+      throw e;
+    },
+  );
   friendsCache.set(userId, { at: Date.now(), p });
   return p;
 }
@@ -587,8 +599,29 @@ export async function outfits(userId: number): Promise<Outfit[]> {
   return res.data;
 }
 
-export const wearOutfit = (outfitId: number) =>
-  rbx(`https://avatar.roblox.com/v1/outfits/${outfitId}/wear`, { method: "POST" });
+type OutfitDetails = {
+  assets?: { id: number; meta?: unknown }[];
+  bodyColor3s?: Record<string, string>;
+  scale?: Scales;
+  playerAvatarType?: "R6" | "R15";
+};
+
+/** Wear a saved outfit. Roblox removed the one-call "wear outfit" endpoint, so this does what
+ *  Roblox's own apps do: read the outfit, then apply its body type, scales, colours and items. */
+export async function wearOutfit(outfitId: number) {
+  const o = await rbx<OutfitDetails>(`https://avatar.roblox.com/v3/outfits/${outfitId}/details`).catch(() =>
+    rbx<OutfitDetails>(`https://avatar.roblox.com/v1/outfits/${outfitId}/details`),
+  );
+  if (o.playerAvatarType === "R6" || o.playerAvatarType === "R15") await setAvatarType(o.playerAvatarType);
+  if (o.scale) {
+    const { height, width, head, depth, proportion, bodyType } = o.scale;
+    await setScales({ height, width, head, depth, proportion, bodyType }).catch(() => undefined);
+  }
+  if (o.bodyColor3s && Object.keys(o.bodyColor3s).length) {
+    await rbx("https://avatar.roblox.com/v2/avatar/set-body-colors", { method: "POST", body: o.bodyColor3s }).catch(() => undefined);
+  }
+  return setWearing((o.assets ?? []).map((a) => ({ id: a.id, ...(a.meta ? { meta: a.meta } : {}) })));
+}
 
 export type CatalogItem = {
   id: number;

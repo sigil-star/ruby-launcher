@@ -65,29 +65,10 @@ fn taskkill_path() -> PathBuf {
 
 /// Newest installed player by modified time — the offline fallback.
 pub fn find_roblox_player() -> Option<PathBuf> {
-    let local = dirs::data_local_dir()?;
-    let versions = local.join("Roblox").join("Versions");
-    if !versions.is_dir() {
-        return None;
-    }
-    let mut best: Option<(std::time::SystemTime, PathBuf)> = None;
-    if let Ok(entries) = std::fs::read_dir(&versions) {
-        for entry in entries.flatten() {
-            let path = entry.path().join("RobloxPlayerBeta.exe");
-            if path.is_file() {
-                let modified = entry
-                    .metadata()
-                    .and_then(|m| m.modified())
-                    .unwrap_or(UNIX_EPOCH);
-                match &best {
-                    None => best = Some((modified, path)),
-                    Some((t, _)) if modified > *t => best = Some((modified, path)),
-                    _ => {}
-                }
-            }
-        }
-    }
-    best.map(|(_, p)| p)
+    crate::roblox::bootstrap::build_dirs("RobloxPlayerBeta.exe")
+        .into_iter()
+        .max_by_key(|d| std::fs::metadata(d).and_then(|m| m.modified()).unwrap_or(UNIX_EPOCH))
+        .map(|d| d.join("RobloxPlayerBeta.exe"))
 }
 
 /// The player exe for the version Roblox says is current. Starting an older build makes the
@@ -98,11 +79,9 @@ async fn resolve_current_player(state: &Arc<AppState>) -> Option<PathBuf> {
             return Some(p);
         }
     }
-    let versions = dirs::data_local_dir()?.join("Roblox").join("Versions");
     let (guid, _) = crate::roblox::bootstrap::current_version(state, "WindowsPlayer").await?;
     let guid = guid.as_str();
-    let exe = versions.join(guid).join("RobloxPlayerBeta.exe");
-    if exe.is_file() {
+    if let Some(exe) = crate::roblox::bootstrap::player_exe_for(guid) {
         tracing::info!("launching current client {guid}");
         PREWARM.lock().version_exe = Some((exe.clone(), Instant::now()));
         Some(exe)
@@ -590,8 +569,7 @@ pub fn get_roblox_player_version_state() -> Value {
 }
 
 pub fn open_roblox_versions_folder() -> Result<Value, String> {
-    let local = dirs::data_local_dir().ok_or("no local app data")?;
-    let versions = local.join("Roblox").join("Versions");
+    let versions = crate::roblox::bootstrap::versions_dir().ok_or("no local app data")?;
     open::that(&versions).map_err(|e| e.to_string())?;
     Ok(json!({ "ok": true }))
 }

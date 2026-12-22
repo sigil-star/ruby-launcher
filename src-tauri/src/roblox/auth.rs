@@ -287,16 +287,22 @@ pub fn set_cookie_from_embed(app: &AppHandle, state: &Arc<AppState>, cookie: Str
     });
 }
 
-/// Bootstrap: reuse saved cookie, else import valid Roblox app session automatically.
+fn signed_in(user: &Value) -> bool {
+    user["id"].as_i64().is_some_and(|id| id > 0)
+}
+
+/// Bootstrap: reuse the saved cookie, else show the sign-in screen (offering the Roblox app's account).
 pub async fn bootstrap_session(app: &AppHandle, state: &Arc<AppState>) {
     state.session_debug.write().step = "checking_session".into();
     let _ = app.emit("session-debug", get_session_debug(state));
 
+    let mut saved_id = None;
     if state.cookie.read().is_some() {
         let saved = state.user.read().clone();
         let res = refresh_user_data(state).await;
         if let Ok(user) = &res {
-            if state.user.read().id.is_some() {
+            // Roblox's answer, not the remembered user: that one is still set when it says no.
+            if signed_in(user) {
                 let _ = app.emit("user-data", user.clone());
                 let _ = app.emit("login-bar-visible", false);
                 return;
@@ -313,6 +319,7 @@ pub async fn bootstrap_session(app: &AppHandle, state: &Arc<AppState>) {
             let _ = app.emit("login-bar-visible", false);
             return;
         }
+        saved_id = saved.id;
         *state.cookie.write() = None;
         *state.user.write() = RobloxUserData::default();
     }
@@ -320,17 +327,13 @@ pub async fn bootstrap_session(app: &AppHandle, state: &Arc<AppState>) {
     state.session_debug.write().step = "checking_roblox_app_session".into();
     let _ = app.emit("session-debug", get_session_debug(state));
     if let Some(session) = crate::roblox::app_session::get_roblox_app_session(&state.http).await {
-        apply_cookie_session(
-            app,
-            state,
-            session.cookie_value,
-            session.user_id,
-            session.username.clone(),
-            session.username,
-        );
-        *PENDING_APP_SESSION.lock() = None;
-        tracing::info!("auto-applied Roblox app session");
-        return;
+        // Same account, newer session: carry on. Any other account is offered on the sign-in
+        // screen, so Ruby never signs someone in to an account they didn't pick.
+        if saved_id.is_some() && session.user_id == saved_id {
+            apply_app_session(app, state, session);
+            return;
+        }
+        *PENDING_APP_SESSION.lock() = Some(session);
     }
 
     state.login_bar_visible.store(true, Ordering::SeqCst);
@@ -341,31 +344,68 @@ pub async fn bootstrap_session(app: &AppHandle, state: &Arc<AppState>) {
     let _ = app.emit("session-debug", get_session_debug(state));
 }
 
-pub async fn use_roblox_app_session(app: &AppHandle, state: &Arc<AppState>) -> Value {
-    let pending = PENDING_APP_SESSION.lock().take();
-    let Some(session) = pending else {
-        if let Some(session) = crate::roblox::app_session::get_roblox_app_session(&state.http).await
-        {
-            apply_cookie_session(
-                app,
-                state,
-                session.cookie_value,
-                session.user_id,
-                session.username.clone(),
-                session.username,
-            );
-            return json!({ "ok": true });
-        }
-        return json!({ "ok": false, "error": "No pending session" });
-    };
-    apply_cookie_session(
-        app,
-        state,
-        session.cookie_value,
-        session.user_id,
-        session.username.clone(),
-        session.username,
-    );
-    json!({ "ok": true })
+fn apply_app_session(app: &AppHandle, state: &Arc<AppState>, s: RobloxAppSession) {
+    let display = s.display_name.or(s.username.clone());
+    apply_cookie_session(app, state, s.cookie_value, s.user_id, s.username, display);
 }
 
+/// Who the Roblox app is signed in as, for the sign-in screen. Never includes the session itself.
+pub async fn roblox_app_profile(state: &Arc<AppState>) -> Value {
+    // Only reuse the earlier lookup while the Roblox app is still on that same session.
+    let on_disk = crate::roblox::app_session::try_read_roblox_app_cookie();
+    let pending = PENDING_APP_SESSION.lock().clone().filter(|s| on_disk.as_deref() == Some(s.cookie_value.as_str()));
+    let session = match pending {
+        Some(s) => Some(s),
+        None => crate::roblox::app_session::get_roblox_app_session(&state.http).await,
+    };
+    let Some(session) = session else {
+        *PENDING_APP_SESSION.lock() = None;
+        return json!({ "account": null });
+    };
+    let id = session.user_id.unwrap_or(0);
+    let url = format!("https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds={id}&size=150x150&format=Png&isCircular=false");
+    // Without Ruby's own session: if that account is restricted, Roblox refuses the request.
+    let thumb: Value = match state.http.get(&url).send().await {
+        Ok(r) => r.json().await.unwrap_or_default(),
+        Err(_) => Value::Null,
+    };
+    let account = json!({
+        "userId": id,
+        "name": session.username,
+        "displayName": session.display_name.clone().or(session.username.clone()),
+        "avatar": thumb["data"][0]["imageUrl"].as_str(),
+    });
+    *PENDING_APP_SESSION.lock() = Some(session);
+    json!({ "account": account })
+}
+
+pub async fn use_roblox_app_session(app: &AppHandle, state: &Arc<AppState>) -> Value {
+    let pending = PENDING_APP_SESSION.lock().take();
+    let session = match pending {
+        Some(s) => Some(s),
+        None => crate::roblox::app_session::get_roblox_app_session(&state.http).await,
+    };
+    match session {
+        Some(s) => {
+            apply_app_session(app, state, s);
+            json!({ "ok": true })
+        }
+        None => json!({ "ok": false, "error": "No pending session" }),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_refused_account_is_not_signed_in() {
+        let dir = std::env::temp_dir().join(format!("ruby-auth-{}", uuid::Uuid::new_v4()));
+        let state = AppState::new(dir.clone());
+        state.user.write().id = Some(42);
+        // What refresh_user_data returns for a 401/403, while the saved user is still loaded.
+        assert!(!signed_in(&json!({})));
+        assert!(signed_in(&state.user_json()));
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}

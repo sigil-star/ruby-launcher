@@ -2,7 +2,7 @@
 
 Plugins let you add features to Ruby — or ship your **own** project on top of Ruby — without
 copying or rebranding it. A plugin is a small folder with a manifest and a JavaScript file.
-Ruby loads enabled plugins and gives each one a single `ruby` object to work with.
+Ruby runs each enabled plugin in its own sandbox and gives it a single `ruby` object to work with.
 
 > **Build on Ruby, don't fork it.** Making a plugin is the supported way to extend Ruby. Give
 > your plugin its own name — the Ruby name and logo are reserved (see
@@ -97,9 +97,9 @@ editing, click **Refresh** to reload it. A full example lives in
 | `ruby.apiVersion` | The API version (currently `1`). |
 | `ruby.version` | Ruby's version string. |
 | `ruby.user` | Public info about the signed-in user: `{ id, name, displayName }`. Never the Roblox session. |
-| `ruby.registerPage({ id, label, icon?, iconUrl?, mount })` | Adds a button to the left bar. `icon` is a built-in icon name; pass `iconUrl: ruby.iconUrl` to use your plugin's own icon. `mount(container)` draws into a plain DOM element and may return a cleanup function. |
+| `ruby.registerPage({ id, label, icon?, iconUrl?, mount })` | Adds a button to the left bar. `icon` is a built-in icon name; pass `iconUrl: ruby.iconUrl` to use your plugin's own icon. `mount(container)` draws into a plain DOM element (inside your sandbox) and may return a cleanup function. |
 | `ruby.iconUrl` | Your plugin's icon as an image URL (or `null`). |
-| `ruby.addStyles(css)` | Adds CSS to Ruby; returns a function that removes it, and it's removed automatically when the plugin turns off. CSS that loads anything (`url()`, `@import`) is refused. Max 50 KB. |
+| `ruby.addStyles(css)` | Adds CSS to Ruby (called from a page or settings `mount`, it styles only that panel); returns a function that removes it, and it's removed automatically when the plugin turns off. CSS that loads anything (`url()`, `@import`) is refused. Max 50 KB. |
 | `ruby.registerSettings({ id, title, mount })` | Adds a settings section. Users open it from the ⚙ on your plugin's card in Plugins (it also appears in Ruby Settings › General). |
 | `ruby.registerCustomizeTab({ id, label, icon?, mount })` | Adds a tab to the Customize page. |
 | `ruby.on(event, cb)` | `"navigate"` (`{ name }`), `"gameLaunch"` (`{ placeId, jobId }`), `"gameLeave"`. |
@@ -108,9 +108,25 @@ editing, click **Refresh** to reload it. A full example lives in
 | `ruby.confirm(message)` | Ask the user; returns `Promise<boolean>`. |
 | `ruby.openExternal(url)` | Open an `https` link in the user's browser. |
 | `ruby.navigate(name)` | Go to a built-in page: `"home"`, `"avatar"`, `"chat"`, `"mods"`, `"plugins"`, `"friends"`, … |
-| `ruby.storage.get(key)` / `ruby.storage.set(key, value)` | Per-plugin string storage, on this PC only. |
+| `ruby.storage.get(key)` / `ruby.storage.set(key, value)` | Per-plugin string storage, on this PC only (1 MB per value). |
+| `ruby.sandboxed` | `true`: your plugin is running in Ruby's sandbox. |
 
 `icon` is one of Ruby's built-in icon names (`star`, `compass`, `chat`, `person`, `puzzle`, …).
+
+### How the sandbox works
+
+Every plugin runs in its own locked-down frame with no access to Ruby's page, cookies, storage,
+the network or Ruby's native layer. The `ruby` object is the only way to reach Ruby, and Ruby
+checks every call.
+
+- Your script runs once in the background (for `registerPage`, `on`, `addStyles` and so on).
+- Each time a page, settings section or Customize tab opens, your script runs again in a fresh
+  frame, and the matching `mount` draws into it. Ruby's styles are already loaded there, so
+  `btn`, `segmented` and other Ruby classes look the same as in Ruby.
+- When a page or settings panel calls `ruby.storage.set`, Ruby restarts your background instance
+  so it picks up the change. Read your settings from `ruby.storage` at startup.
+- `on(...)` events only reach the background instance.
+- Images and media must be `data:` URLs; nothing can load from the internet.
 
 ### Styling avatars
 
@@ -137,8 +153,9 @@ complete example of animated, status-colored rings.
 
 ## Writing plugins safely
 
-Plugins run **inside Ruby, with Ruby's privileges**. That's what makes them powerful, and it's
-why a careless or malicious plugin can do real harm to the person who installs it. These rules
+Plugins run in a **sandbox**: they can't read Ruby's page, the Roblox session, storage or the
+network. But they can still change how Ruby looks with `addStyles`, show toasts and ask questions,
+so a careless or malicious plugin can still mislead the person who installs it. These rules
 are not optional for featured plugins — the review checks every one of them, and the automatic
 checker rejects most violations before a human even looks.
 
@@ -212,5 +229,4 @@ for the full checklist.
 
 ## Roadmap
 
-- Running plugins in an isolated sandbox, so the `ruby` API is the only thing they can reach.
 - More events and API, versioned so older plugins keep working.
