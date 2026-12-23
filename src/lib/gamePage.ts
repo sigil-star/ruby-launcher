@@ -68,8 +68,8 @@ export type GameEvent = {
   rsvp: string;
 };
 
-/** Upcoming and live events (ended ones are hidden, like the app). */
-export async function gameEvents(universeId: number): Promise<GameEvent[]> {
+/** Upcoming and live events (ended ones are hidden, like the app). `strict` fails instead of returning none when Roblox can't be reached. */
+export async function gameEvents(universeId: number, strict = false): Promise<GameEvent[]> {
   const r = await rbx<{
     data: {
       id: string;
@@ -81,7 +81,10 @@ export async function gameEvents(universeId: number): Promise<GameEvent[]> {
       thumbnails?: { mediaId: number; rank: number }[];
       userRsvpStatus?: string;
     }[];
-  }>(`https://apis.roblox.com/virtual-events/v1/universes/${universeId}/virtual-events?limit=25`).catch(() => ({ data: [] }));
+  }>(`https://apis.roblox.com/virtual-events/v1/universes/${universeId}/virtual-events?limit=25`).catch((e) => {
+    if (strict) throw e;
+    return { data: [] };
+  });
   const now = Date.now();
   return (r.data ?? [])
     .filter((e) => e.eventTime && Date.parse(e.eventTime.endUtc) > now)

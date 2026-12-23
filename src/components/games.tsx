@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMe, useNav, useUi } from "../app/store";
 import { friends, gamePreviewVideo, isChallenge, isFavorited, setFavorited, type Friend, type GameSummary } from "../lib/api";
 import { compact, rating } from "../lib/format";
-import { useGameThumb } from "../lib/thumbs";
+import { useGameArt } from "../lib/thumbs";
 import { call, rbx, win } from "../lib/ipc";
 import { Headshot, Icon, Thumb } from "./ui";
 import { t } from "../lib/i18n";
@@ -208,7 +208,7 @@ function FriendsPlaying({ list }: { list: Friend[] }) {
 }
 
 export function GameCard({ game }: { game: GameSummary }) {
-  const thumb = useGameThumb(game.universeId);
+  const thumb = useGameArt(game.universeId, game.imageId);
   const hover = useHoverIntent();
   const here = useFriendsIn(game.universeId, game.placeId);
   return (
@@ -218,6 +218,7 @@ export function GameCard({ game }: { game: GameSummary }) {
         {hover.on ? <HoverVideo universeId={game.universeId} /> : null}
       </div>
       <div className="game-name">{game.name}</div>
+      {game.note ? <div className="game-note ellipsis">{game.note}</div> : null}
       {here.length ? (
         <FriendsPlaying list={here} />
       ) : (
@@ -259,6 +260,17 @@ export function GameTile({ game }: { game: GameSummary }) {
 export function GameGrid({ games }: { games: GameSummary[] }) {
   return (
     <div className="game-grid">
+      {games.map((g) => (
+        <GameCard key={g.universeId} game={g} />
+      ))}
+    </div>
+  );
+}
+
+/** A campaign's games: wide artwork cards with Roblox's own titles. */
+export function FeaturedGrid({ games }: { games: GameSummary[] }) {
+  return (
+    <div className="featured-grid">
       {games.map((g) => (
         <GameCard key={g.universeId} game={g} />
       ))}

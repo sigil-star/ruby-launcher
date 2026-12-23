@@ -36,6 +36,13 @@ function step(el: HTMLElement) {
   a.raf = requestAnimationFrame(() => step(el));
 }
 
+/** Content was added above: move by `by` so what you're reading stays put, mid-scroll or not. */
+export function shiftScroll(el: HTMLElement, by: number) {
+  el.scrollTop += by;
+  const a = anims.get(el);
+  if (a) a.target += by;
+}
+
 export function installSmoothScroll() {
   // On even when Windows animations are off: smooth scrolling is a core part of how Ruby feels.
   window.addEventListener(

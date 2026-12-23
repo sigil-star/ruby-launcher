@@ -54,7 +54,7 @@ export function EditProfile() {
           onClick={() => win.showRobloxPage("https://www.roblox.com/my/account#!/info", t("Change username"))}
           title={t("Changing your username costs Robux and needs your password, so it's done on Roblox's own page.")}
         />
-        <EpRow label={t("About")} value={u?.description ? u.description.split("\n")[0] : t("Add a bio")} onClick={() => setEdit("about")} />
+        <EpRow label={t("About")} value={u && (u.description === null ? t("Couldn't check.") : u.description.split("\n")[0] || t("Add a bio"))} onClick={() => (u?.description === null ? void info.refetch() : setEdit("about"))} />
       </div>
       {plus.data ? (
         <div className="ep-list">
@@ -62,7 +62,7 @@ export function EditProfile() {
         </div>
       ) : null}
       {edit === "name" && u ? <NameDialog initial={u.displayName} onClose={() => setEdit(null)} /> : null}
-      {edit === "about" && u ? <AboutDialog initial={u.description ?? ""} onClose={() => setEdit(null)} /> : null}
+      {edit === "about" && u && u.description !== null ? <AboutDialog initial={u.description} onClose={() => setEdit(null)} /> : null}
     </div>
   );
 }

@@ -38,7 +38,7 @@ export function GameList({ kind }: { kind: string }) {
   const sort = useQuery({ queryKey: ["sortGames", kind], queryFn: () => sortGames(kind), enabled: !isFav && !isCont, staleTime: 5 * 60_000 });
   const preview = sorts.data?.find((s) => s.id === kind);
   const q = isFav ? fav : isCont ? home : sort;
-  const games = isFav ? fav.data : isCont ? home.data?.find((s) => /continue/i.test(s.title))?.games : sort.data?.length ? sort.data : preview?.games;
+  const games = isFav ? fav.data : isCont ? home.data?.shelves.find((s) => /continue/i.test(s.title))?.games : sort.data?.length ? sort.data : preview?.games;
   const title = isFav ? t("Favorites") : isCont ? t("Continue Playing") : (preview?.title ?? t("Experiences"));
 
   const options = [

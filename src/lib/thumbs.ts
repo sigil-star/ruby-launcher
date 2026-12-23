@@ -159,3 +159,17 @@ export function useGameThumb(universeId: number | undefined): string | null {
   }, [universeId]);
   return url;
 }
+
+/** Wide artwork for a game: the picture Roblox chose for this row, or the game's own thumbnail if there isn't one. */
+export function useGameArt(universeId: number | undefined, imageId?: number | null): string | null {
+  const art = useThumb("Asset", imageId, "768x432");
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    setLate(false);
+    if (!imageId || art) return;
+    const timer = setTimeout(() => setLate(true), 1500);
+    return () => clearTimeout(timer);
+  }, [imageId, art]);
+  const own = useGameThumb(!imageId || (late && !art) ? universeId : undefined);
+  return art ?? own;
+}

@@ -47,9 +47,10 @@ const RBXScene = (() => {
 			} else if("outputEncoding" in renderer && THREE.sRGBEncoding) {
 				renderer.outputEncoding = THREE.sRGBEncoding
 			}
-			if("toneMapping" in renderer && THREE.ACESFilmicToneMapping !== undefined) {
-				renderer.toneMapping = THREE.ACESFilmicToneMapping
-				renderer.toneMappingExposure = 1.18
+			// Ruby: no filmic tone mapping and neutral lights below. The blue tint and the filmic
+			// curve turned light skin grey; this keeps body colors the way Roblox shows them.
+			if("toneMapping" in renderer && THREE.NoToneMapping !== undefined) {
+				renderer.toneMapping = THREE.NoToneMapping
 			}
 
 			const canvas = this.canvas = renderer.domElement
@@ -69,13 +70,13 @@ const RBXScene = (() => {
 			// Large far plane: avatar preview backgrounds include full glTF maps (MeepCity-scale) that extend well past 100 studs.
 			const camera = this.camera = new THREE.PerspectiveCamera(60, canvas.clientWidth / canvas.clientHeight, 0.1, 500000)
 			
-			const ambientLight = new THREE.AmbientLight(0xE6EEFF, 0.9)
+			const ambientLight = new THREE.AmbientLight(0xFFFFFF, 1.6)
 			scene.add(ambientLight)
 
-			const hemiLight = new THREE.HemisphereLight(0xCCE4FF, 0x273043, 0.64)
+			const hemiLight = new THREE.HemisphereLight(0xFFFFFF, 0xB8B8B8, 0.6)
 			scene.add(hemiLight)
 
-			const sunLight = new THREE.DirectionalLight(0xFFF1D8, 1.18)
+			const sunLight = new THREE.DirectionalLight(0xFFFFFF, 1.2)
 			sunLight.position.set(-0.474891931, 0.822536945, 0.312906593).multiplyScalar(15)
 			sunLight.castShadow = true
 			this.sunDirectionalLight = sunLight
@@ -89,12 +90,12 @@ const RBXScene = (() => {
 			sunLight.shadow.camera.far = 22
 			scene.add(sunLight)
 
-			const light2 = new THREE.DirectionalLight(0x8FB9FF, 0.58)
+			const light2 = new THREE.DirectionalLight(0xFFFFFF, 0.4)
 			light2.position.copy(sunLight.position).negate()
 			light2.castShadow = false
 			scene.add(light2)
 
-			const frontFill = new THREE.DirectionalLight(0xCFE8FF, 0.42)
+			const frontFill = new THREE.DirectionalLight(0xFFFFFF, 0.4)
 			frontFill.position.set(6, 4.5, 5)
 			frontFill.castShadow = false
 			scene.add(frontFill)

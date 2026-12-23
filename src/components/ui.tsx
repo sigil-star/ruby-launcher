@@ -15,7 +15,12 @@ export type IconName =
   | "plus-small" | "minus-small" | "arrow-small-down" | "trash-can" | "circle-person" | "two-arrows-left-right" | "chain-link"
   | "verified-check" | "person-standing" | "three-sliders-horizontal" | "squares-grid-qr" | "tag-sparkle" | "chat"
   | "arrow-curl-to-left" | "arrow-curl-to-right" | "person-play" | "triangle-exclamation" | "two-arrows-from-center"
-  | "dots-horizontal" | "megaphone" | "paint-brush" | "compass" | "arrow-large-right" | "speaker" | "speaker-x";
+  | "dots-horizontal" | "megaphone" | "paint-brush" | "compass" | "arrow-large-right" | "speaker" | "speaker-x"
+  | "hat-fedora" | "head-blank" | "clothes-hanger" | "person-standing-gear" | "person-standing-dual-arrows-vertical"
+  | "arrows-small-directional" | "cube-arrow-rotate-right" | "square-dual-arrows-to-corner" | "calendar-star"
+  | "person-running" | "person-jumping" | "person-falling" | "person-climbing" | "person-swimming" | "person-walking" | "person-dancing" | "person-teleport"
+  | "sword" | "belt" | "butterfly-wings" | "necklace" | "eyelashes" | "eyebrows" | "eye-with-eyeliner" | "lips" | "frame-face" | "frame-person-torso"
+  | "head-female" | "head-blush" | "shoe-left" | "jacket" | "tshirt" | "compact-makeup-brush" | "two-makeup-brushes" | "arrow-small-up" | "eye";
 
 const INLINE: Partial<Record<IconName, ReactNode>> = {
   puzzle: (

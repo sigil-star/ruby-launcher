@@ -22,6 +22,7 @@ import {
   followerCount,
   followingCount,
   friendCount,
+  PrivateFriendsError,
   friendRequests,
   friendStatus,
   isFollowing,
@@ -377,6 +378,14 @@ export function Profile({ userId }: { userId: number }) {
 
       <ProfileGames userId={userId} />
 
+      {theirFriends.error instanceof PrivateFriendsError ? (
+        <section className="shelf">
+          <SectionHeader title={t("Friends")} />
+          <p className="muted private-list">
+            <Icon name="lock" size={18} /> {theirFriends.error.message}
+          </p>
+        </section>
+      ) : null}
       {theirFriends.data?.length ? (
         <section className="shelf">
           <SectionHeader title={t("Friends ({n})", { n: theirFriends.data.length })} onMore={() => go({ name: "connections", userId, kind: "friends" })} />
@@ -695,6 +704,8 @@ export function Connections({ userId, kind }: { userId: number; kind: ConnKind }
       </div>
       {loading ? (
         <SkeletonRows count={10} avatar={52} />
+      ) : active.error instanceof PrivateFriendsError ? (
+        <Empty icon="lock">{active.error.message}</Empty>
       ) : active.error ? (
         <ErrorState error={active.error} retry={() => active.refetch()} />
       ) : rows.length ? (

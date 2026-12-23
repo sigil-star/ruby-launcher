@@ -22,9 +22,38 @@ export type GameSummary = {
   upVotes?: number;
   downVotes?: number;
   playing?: number;
+  /** Artwork Roblox picked for this game in this row (an image asset). */
+  imageId?: number;
+  /** Campaign text under the name ("Limited-time event"...). */
+  note?: string;
 };
 
-export type Shelf = { id: string; title: string; layout: "grid" | "tiles"; games: GameSummary[] };
+export type Shelf = {
+  id: string;
+  title: string;
+  /** "featured" = a campaign or event row: wide artwork, its own subtitle, and its own Home tab. */
+  layout: "grid" | "tiles" | "featured";
+  subtitle?: string;
+  games: GameSummary[];
+};
+
+/** The big banner Roblox puts on Home while a campaign or event runs. */
+export type Hero = {
+  id: string;
+  universeId: number;
+  placeId: number;
+  name: string;
+  title: string;
+  subtitle: string;
+  badge: string;
+  /** Button text ("Play" when Roblox doesn't send one). */
+  action: string;
+  background: number | null;
+  foreground: number | null;
+  logo: number | null;
+  gradient: string | null;
+};
+export type HomeFeed = { heroes: Hero[]; shelves: Shelf[] };
 
 export type Presence = {
   userId: number;
@@ -42,7 +71,8 @@ export type UserInfo = {
   id: number;
   name: string;
   displayName: string;
-  description: string;
+  /** null = couldn't be read. Never treat that as an empty bio when editing: saving would wipe the real one. */
+  description: string | null;
   created: string;
   hasVerifiedBadge: boolean;
   isBanned: boolean;
@@ -166,6 +196,14 @@ export function friends(userId: number): Promise<Friend[]> {
   return p;
 }
 
+/** They (or their country's defaults) keep their friends list private. Roblox answers as if the user didn't exist. */
+export class PrivateFriendsError extends Error {
+  constructor() {
+    super(t("This friends list is private."));
+  }
+}
+const isPrivateList = (e: unknown) => e instanceof RobloxError && e.status === 403;
+
 async function loadFriends(userId: number): Promise<Friend[]> {
   // /friends stops at 200; /friends/find pages through everyone. Fall back if it misbehaves.
   let ids: number[] = [];
@@ -182,7 +220,8 @@ async function loadFriends(userId: number): Promise<Friend[]> {
       cursor = res.NextCursor;
     }
     ids = [...seen];
-  } catch {
+  } catch (e) {
+    if (isPrivateList(e)) throw new PrivateFriendsError();
     ids = [];
   }
   if (!ids.length) {
@@ -205,7 +244,21 @@ export const followerCount = (userId: number) =>
 export const followingCount = (userId: number) =>
   rbx<{ count: number }>(`https://friends.roblox.com/v1/users/${userId}/followings/count`).then((r) => r.count);
 
-export const user = (id: number) => rbx<UserInfo>(`https://users.roblox.com/v1/users/${id}`);
+/**
+ * Bios have a "who can see this" setting now, so users.roblox.com sends everyone's blank (your own
+ * too). The profile's About section has it, when that person lets you see it.
+ */
+export async function user(id: number): Promise<UserInfo> {
+  const [u, about] = await Promise.all([
+    rbx<UserInfo>(`https://users.roblox.com/v1/users/${id}`),
+    rbx<{ components?: { About?: { description?: string | null } } }>("https://apis.roblox.com/profile-platform-api/v1/profiles/get", {
+      method: "POST",
+      body: { profileType: "User", profileId: String(id), components: [{ component: "About" }] },
+    }).catch(() => null),
+  ]);
+  const a = about?.components?.About;
+  return { ...u, description: a ? (a.description ?? "") : u.description || null };
+}
 
 export type FriendRequest = { id: number; name: string; displayName: string; created: string };
 
@@ -257,41 +310,180 @@ function newSession() {
 
 type OmniMeta = { name?: string; rootPlaceId?: number; totalUpVotes?: number; totalDownVotes?: number; playerCount?: number };
 
-export async function homeShelves(): Promise<Shelf[]> {
+const HOME_TREATMENTS = ["Carousel", "AvatarCarousel", "SortlessGrid", "FriendCarousel", "InterestGrid", "Pills", "SongCarousel"];
+const num = (v: unknown) => Number(v) || 0;
+
+type FeedTile = { universeId?: string; imageAssetId?: string; title?: string; subtitle?: string; badgeText?: string; isSponsored?: boolean };
+type FeedCarousel = { title?: string; subtitle?: string; sortId?: string; poolId?: string; universeItems?: FeedTile[] };
+type FeedUniverse = { name?: string; rootPlaceId?: string; totalUpVotes?: string; totalDownVotes?: string; playerCount?: string };
+type FeedEntry = { robloxComponent?: string; inputData?: Record<string, unknown> };
+type FeedPage = {
+  pageEntries?: {
+    inputData?: {
+      verticalFeed?: {
+        entryOrder?: string[];
+        entryMap?: Record<string, FeedEntry>;
+        contentPools?: Record<string, { items?: { universe?: FeedTile }[] }>;
+      };
+    };
+  }[];
+  hydrationData?: { universe?: Record<string, FeedUniverse> };
+};
+
+/** Roblox sends hero gradients as two colours with transparency; anything else is ignored. */
+function heroGradient(g: unknown): string | null {
+  const x = (g ?? {}) as Record<string, unknown>;
+  const hex = (c: unknown) => {
+    const h = String(c ?? "").replace("#", "");
+    return /^[0-9a-f]{6}$/i.test(h) ? h : null;
+  };
+  const a = hex(x.startColor);
+  const b = hex(x.endColor);
+  if (!a || !b) return null;
+  const alpha = (v: unknown) => Math.round(255 * (1 - Math.min(1, Math.max(0, num(v))))).toString(16).padStart(2, "0");
+  return `linear-gradient(${(num(x.degree) + 90) % 360}deg, #${a}${alpha(x.startTransparency)}, #${b}${alpha(x.endTransparency)})`;
+}
+
+/** Turns Roblox's current Home layout into heroes and shelves, in Roblox's order. */
+export function parseHomePage(res: FeedPage): HomeFeed {
+  const universes = res.hydrationData?.universe ?? {};
+  const game = (x: FeedTile): GameSummary | null => {
+    const id = num(x.universeId);
+    const u = universes[String(id)];
+    const name = x.title || u?.name;
+    if (!id || !name) return null;
+    return {
+      universeId: id,
+      placeId: num(u?.rootPlaceId),
+      name,
+      upVotes: num(u?.totalUpVotes),
+      downVotes: num(u?.totalDownVotes),
+      playing: num(u?.playerCount),
+      imageId: num(x.imageAssetId) || undefined,
+      note: x.subtitle || x.badgeText || undefined,
+    };
+  };
+  const heroes: Hero[] = [];
+  const shelves: Shelf[] = [];
+  const usedPools = new Set<string>();
+  for (const page of res.pageEntries ?? []) {
+    const feed = page.inputData?.verticalFeed;
+    if (!feed?.entryMap) continue;
+    for (const key of feed.entryOrder ?? Object.keys(feed.entryMap)) {
+      const entry = feed.entryMap[key];
+      const component = entry?.robloxComponent ?? "";
+      for (const value of Object.values(entry?.inputData ?? {})) {
+        if (!value || typeof value !== "object") continue;
+        if (/hero/i.test(component)) {
+          const h = value as Record<string, any>;
+          const id = num(h.universeId);
+          const u = universes[String(id)];
+          if (!id) continue;
+          heroes.push({
+            id: String(h.heroUnitId || h.campaignId || `${key}-${id}`),
+            universeId: id,
+            placeId: num(u?.rootPlaceId),
+            name: u?.name ?? "",
+            title: h.title || u?.name || "",
+            subtitle: h.subtitle || "",
+            badge: h.badgeText || "",
+            action: h.playableText || "",
+            background: num(h.background?.assetId) || null,
+            foreground: num(h.foreground?.assetId) || null,
+            logo: num(h.titleImage?.assetId) || null,
+            gradient: heroGradient(h.gradient),
+          });
+          continue;
+        }
+        const c = value as FeedCarousel;
+        if (c.poolId) {
+          // "Recommended" is one pool shown in several places: show it where it first appears.
+          if (usedPools.has(c.poolId)) continue;
+          usedPools.add(c.poolId);
+        }
+        const tiles = c.poolId ? (feed.contentPools?.[c.poolId]?.items ?? []).map((x) => x.universe ?? {}) : (c.universeItems ?? []);
+        const games = tiles.map(game).filter((g): g is GameSummary => !!g);
+        if (!games.length) continue;
+        const standard = /^Home(Games|Recommended|Upsell)/i.test(component);
+        shelves.push({
+          id: c.sortId || key,
+          title: c.title?.trim() || t("Recommended"),
+          layout: c.poolId ? "grid" : standard ? "tiles" : "featured",
+          subtitle: c.subtitle || undefined,
+          games,
+        });
+      }
+    }
+  }
+  return { heroes, shelves };
+}
+
+type OmniGame = OmniMeta & {
+  layoutDataBySort?: Record<string, { title?: string; subtitle?: string; primaryMediaAsset?: { wideImageAssetId?: string } }>;
+};
+
+/** The older Home feed, used if the current one can't be read. */
+async function homeFeedOld(): Promise<HomeFeed> {
   const res = await rbx<{
-    sorts: { topic?: string; topicId?: number; treatmentType?: string; recommendationList?: { contentType: string; contentId: number }[] }[];
-    contentMetadata?: { Game?: Record<string, OmniMeta> };
+    sorts: {
+      topic?: string;
+      topicId?: number;
+      subtitle?: string;
+      treatmentType?: string;
+      topicLayoutData?: { componentType?: string };
+      recommendationList?: { contentType: string; contentId: number }[];
+    }[];
+    contentMetadata?: { Game?: Record<string, OmniGame> };
   }>("https://apis.roblox.com/discovery-api/omni-recommendation", {
     method: "POST",
-    body: { pageType: "Home", sessionId: newSession(), supportedTreatmentTypes: ["SortlessGrid", "Carousel", "HeroUnit", "EventTile", "FeaturedGrid", "Pills", "InterestGrid", "AvatarCarousel"] },
+    body: { pageType: "Home", sessionId: newSession(), supportedTreatmentTypes: HOME_TREATMENTS },
   });
   const meta = res.contentMetadata?.Game ?? {};
   const shelves: Shelf[] = [];
   for (const s of res.sorts ?? []) {
     const games = (s.recommendationList ?? [])
       .filter((r) => r.contentType === "Game")
-      .map((r) => {
+      .map((r): GameSummary => {
         const m = meta[String(r.contentId)] ?? {};
+        const art = m.layoutDataBySort?.[String(s.topicId)];
         return {
           universeId: r.contentId,
           placeId: m.rootPlaceId ?? 0,
-          name: m.name ?? "",
+          name: art?.title || m.name || "",
           upVotes: m.totalUpVotes,
           downVotes: m.totalDownVotes,
           playing: m.playerCount,
+          imageId: num(art?.primaryMediaAsset?.wideImageAssetId) || undefined,
+          note: art?.subtitle || undefined,
         };
       })
       .filter((g) => g.name);
     if (!games.length) continue;
-    const title = s.topic?.trim() || "Recommended";
+    const title = s.topic?.trim() || t("Recommended");
     shelves.push({
       id: `${s.topicId ?? title}`,
       title,
-      layout: s.treatmentType === "SortlessGrid" ? "grid" : "tiles",
+      layout: s.treatmentType === "SortlessGrid" ? "grid" : s.topicLayoutData?.componentType === "EventTile" ? "featured" : "tiles",
+      subtitle: s.subtitle || undefined,
       games,
     });
   }
-  return shelves;
+  return { heroes: [], shelves };
+}
+
+/** Roblox's Home: event banners, campaign rows and the usual shelves. */
+export async function homeFeed(): Promise<HomeFeed> {
+  try {
+    const page = await rbx<FeedPage>("https://apis.roblox.com/discovery-api/v2/home-page", {
+      method: "POST",
+      body: { pageType: "Home", sessionId: newSession(), supportedTreatmentTypes: HOME_TREATMENTS, sduiTreatmentTypes: ["Carousel", "HeroUnit"] },
+    });
+    const feed = parseHomePage(page);
+    if (feed.shelves.length) return feed;
+  } catch {
+    /* fall through to the older feed */
+  }
+  return homeFeedOld();
 }
 
 export async function charts(): Promise<Shelf[]> {
@@ -526,7 +718,18 @@ export async function communities(userId: number): Promise<Community[]> {
   }));
 }
 
-export type WornAsset = { id: number; name: string; assetType: { id: number; name: string }; meta?: unknown };
+type XYZ = { X: number; Y: number; Z: number };
+/** How a worn item is adjusted: moved, turned and resized (accessories), or layered (3D clothing, makeup). */
+export type AssetMeta = { position?: XYZ; rotation?: XYZ; scale?: XYZ; order?: number; puffiness?: number; version?: number };
+export type WornAsset = { id: number; name: string; assetType: { id: number; name: string }; meta?: AssetMeta | null };
+
+/** Where 3D clothing sits when it has no layer of its own yet: shoes first, jackets on the outside. */
+const LAYER_ORDER: Record<number, number> = { 70: 3, 71: 3, 66: 4, 69: 5, 64: 6, 65: 7, 72: 8, 68: 9, 67: 10 };
+/** An item's adjustment, with a layer filled in for 3D clothing that doesn't have one. */
+export function metaOf(type: number, meta?: AssetMeta | null): AssetMeta | null {
+  const order = LAYER_ORDER[type];
+  return order === undefined || meta?.order != null ? (meta ?? null) : { puffiness: 0, ...meta, order, version: 1 };
+}
 
 export type EquippedEmote = { assetId: number; assetName: string; position: number };
 export type MyAvatar = {
@@ -568,12 +771,113 @@ export type ScaleRule = { min: number; max: number; increment: number };
 
 export type SkinColor = { hexColor: string; name: string };
 
-/** Roblox's limits for each body scale, and its skin colour palettes. */
-export async function avatarRules(): Promise<{ scales: Partial<Record<keyof Scales, ScaleRule>>; basic: SkinColor[]; all: SkinColor[] }> {
-  const r = await rbx<{ scales: Partial<Record<keyof Scales, ScaleRule>>; basicBodyColorsPalette?: SkinColor[]; bodyColorsPalette?: SkinColor[] }>(
-    "https://avatar.roblox.com/v1/avatar-rules",
-  );
-  return { scales: r.scales ?? {}, basic: r.basicBodyColorsPalette ?? [], all: r.bodyColorsPalette ?? [] };
+type RawBounds = Record<string, { position?: Record<string, number>; rotation?: Record<string, number>; scale?: Record<string, number> }>;
+export type AdjustKind = "position" | "rotation" | "scale";
+/** The range Roblox allows for one accessory type, per axis. */
+export type AdjustBounds = Record<AdjustKind, { min: XYZ; max: XYZ }>;
+/** Accessory types that can be adjusted, with their names in Roblox's rules. */
+const ADJUST_NAMES: Record<number, string> = { 8: "Hat", 42: "FaceAccessory", 43: "NeckAccessory", 44: "ShoulderAccessory", 45: "FrontAccessory", 46: "BackAccessory" };
+export type AvatarRules = {
+  scales: Partial<Record<keyof Scales, ScaleRule>>;
+  basic: SkinColor[];
+  all: SkinColor[];
+  adjust: Record<number, AdjustBounds>;
+};
+
+/** Roblox's limits for body scales and accessory adjustments, and its skin colour palettes. */
+export async function avatarRules(): Promise<AvatarRules> {
+  const r = await rbx<{
+    scales: AvatarRules["scales"];
+    basicBodyColorsPalette?: SkinColor[];
+    bodyColorsPalette?: SkinColor[];
+    accessoryRefinementLowerBounds?: RawBounds;
+    accessoryRefinementUpperBounds?: RawBounds;
+    accessoryRefinementTypes?: number[];
+  }>("https://avatar.roblox.com/v1/avatar-rules");
+  const axes = (b: RawBounds | undefined, name: string, kind: AdjustKind, fallback: number): XYZ => {
+    const suffix = kind[0].toUpperCase() + kind.slice(1);
+    const at = (axis: string) => b?.[name]?.[kind]?.[`${axis}${suffix}`] ?? fallback;
+    return { X: at("x"), Y: at("y"), Z: at("z") };
+  };
+  const adjust: Record<number, AdjustBounds> = {};
+  for (const type of r.accessoryRefinementTypes ?? Object.keys(ADJUST_NAMES).map(Number)) {
+    const name = ADJUST_NAMES[type];
+    if (!name) continue;
+    const range = (kind: AdjustKind, lo: number, hi: number) => ({
+      min: axes(r.accessoryRefinementLowerBounds, name, kind, lo),
+      max: axes(r.accessoryRefinementUpperBounds, name, kind, hi),
+    });
+    adjust[type] = { position: range("position", -0.25, 0.25), rotation: range("rotation", -30, 30), scale: range("scale", 0.8, 1.2) };
+  }
+  return { scales: r.scales ?? {}, basic: r.basicBodyColorsPalette ?? [], all: r.bodyColorsPalette ?? [], adjust };
+}
+
+const wearList = (assets: { id: number; meta?: unknown }[]) => assets.map((a) => ({ id: a.id, ...(a.meta ? { meta: a.meta } : {}) }));
+
+/** Saves adjustments for items you're wearing, then reads the avatar back to make sure Roblox kept them. */
+export async function saveAdjustments(changes: Record<number, AssetMeta>) {
+  const now = await myAvatar();
+  await setWearing(wearList(now.assets.map((a) => (changes[a.id] ? { id: a.id, meta: changes[a.id] } : a))));
+  const after = await myAvatar();
+  const close = (a: unknown, b: unknown): boolean =>
+    a && typeof a === "object"
+      ? Object.entries(a).every(([k, v]) => close(v, (b as Record<string, unknown> | null | undefined)?.[k]))
+      : typeof a === "number"
+        ? Math.abs(a - Number(b ?? NaN)) < 0.02
+        : a === b;
+  for (const a of after.assets) {
+    const want = changes[a.id];
+    if (!want) continue;
+    const { version: _version, ...values } = want;
+    if (!close(values, a.meta)) throw new Error(t("Roblox didn't keep that change."));
+  }
+}
+
+export type AvatarPart = { id: number; type: number; meta?: AssetMeta | null };
+
+/** Puts on a bundle you own (a body, head, shoes, animation pack...), replacing what's in the same places. */
+export async function wearParts(parts: AvatarPart[]) {
+  const now = await myAvatar();
+  const types = new Set(parts.map((p) => p.type));
+  if (types.has(17) || types.has(79)) [17, 79].forEach((x) => types.add(x));
+  return setWearing(wearList([...now.assets.filter((a) => !types.has(a.assetType.id)), ...parts]));
+}
+
+/** Puts the avatar back to an earlier look (undo / redo). Only what differs is sent. */
+export async function applyLook(target: MyAvatar) {
+  const now = await myAvatar();
+  const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+  if (now.playerAvatarType !== target.playerAvatarType) await setAvatarType(target.playerAvatarType);
+  if (target.scales && !same(now.scales, target.scales)) await setScales(target.scales as Scales);
+  if (target.bodyColor3s && !same(now.bodyColor3s, target.bodyColor3s))
+    await rbx("https://avatar.roblox.com/v2/avatar/set-body-colors", { method: "POST", body: target.bodyColor3s });
+  if (!same(wearList(now.assets), wearList(target.assets))) await setWearing(wearList(target.assets));
+}
+
+/** Something you own, for the "All" tab: a single item, or a bundle with its parts. */
+export type OwnedItem = { key: string; id: number; name: string; assetTypeId: number | null; parts: AvatarPart[] };
+
+/** Everything you own that an avatar can wear, newest first. */
+export async function ownedItems(pageToken = ""): Promise<{ items: OwnedItem[]; next: string }> {
+  const q = new URLSearchParams({ sortOption: "recentAdded", pageLimit: "100" });
+  if (pageToken) q.set("pageToken", pageToken);
+  const r = await rbx<{
+    avatarInventoryItems?: {
+      itemId: number;
+      itemName: string;
+      itemCategory: { itemType: number; itemSubType: number };
+      outfitDetail?: { assets?: { id: number; assetType: { id: number }; meta?: AssetMeta }[] };
+    }[];
+    nextPageToken?: string | null;
+  }>(`https://avatar.roblox.com/v1/avatar-inventory?${q}`);
+  const items = (r.avatarInventoryItems ?? []).map((x): OwnedItem => ({
+    key: `${x.itemCategory.itemType}:${x.itemId}`,
+    id: x.itemId,
+    name: x.itemName,
+    assetTypeId: x.itemCategory.itemType === 1 ? x.itemCategory.itemSubType : null,
+    parts: (x.outfitDetail?.assets ?? []).map((a) => ({ id: a.id, type: a.assetType.id, meta: a.meta })),
+  }));
+  return { items: items.filter((x) => x.assetTypeId !== null || x.parts.length), next: r.nextPageToken ?? "" };
 }
 
 export type InventoryItem = { id: number; name: string; assetTypeId: number };
@@ -581,10 +885,18 @@ export type InventoryItem = { id: number; name: string; assetTypeId: number };
 export async function inventory(userId: number, assetTypeIds: number[]): Promise<InventoryItem[]> {
   const lists = await Promise.all(
     assetTypeIds.map(async (t) => {
-      const res = await rbx<{ data: { assetId?: number; id?: number; name?: string; assetName?: string }[] }>(
-        `https://inventory.roblox.com/v2/users/${userId}/inventory/${t}?limit=100&sortOrder=Desc`,
-      ).catch(() => ({ data: [] }));
-      return res.data.map((r) => ({ id: (r.assetId ?? r.id)!, name: r.name ?? r.assetName ?? "", assetTypeId: t }));
+      const out: InventoryItem[] = [];
+      let cursor = "";
+      // 100 per page; keep going so big collections aren't cut off (up to 1,000 of each type).
+      for (let page = 0; page < 10; page++) {
+        const res = await rbx<{ data: { assetId?: number; id?: number; name?: string; assetName?: string }[]; nextPageCursor?: string | null }>(
+          `https://inventory.roblox.com/v2/users/${userId}/inventory/${t}?limit=100&sortOrder=Desc${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`,
+        ).catch(() => ({ data: [], nextPageCursor: null }));
+        out.push(...res.data.map((r) => ({ id: (r.assetId ?? r.id)!, name: r.name ?? r.assetName ?? "", assetTypeId: t })));
+        cursor = res.nextPageCursor ?? "";
+        if (!cursor) break;
+      }
+      return out;
     }),
   );
   return lists.flat();
@@ -665,8 +977,17 @@ export type ChatMessage = { id: string; content: string; senderUserId: number; c
 export const chatThreads = (cursor = "") =>
   call<{ conversations: Conversation[]; nextCursor: string }>("chatListThreads", cursor);
 
+/** Newest first, about 20 at a time; `nextCursor` leads to older ones. */
 export const chatMessages = (conversationId: string, cursor = "") =>
   call<{ ok: boolean; messages: ChatMessage[]; nextCursor: string }>("chatGetMessages", conversationId, cursor);
+
+/** The page of messages before `cursor`. */
+export async function olderChatMessages(conversationId: string, cursor: string) {
+  const r = await chatMessages(conversationId, cursor);
+  // The native side reports a refused request as an empty page.
+  if (!r.ok) throw new Error("messages unavailable");
+  return r;
+}
 
 const CHAT = "https://apis.roblox.com/platform-chat-api/v1";
 
@@ -1367,7 +1688,7 @@ function loadsAsImage(url: string): Promise<boolean> {
 type TryOnItem = { id: number; itemType: "Asset" | "Bundle"; assetType?: number };
 
 /** Types where wearing a new one replaces the old one. */
-const REPLACES = new Set([2, 11, 12, 17, 18, 27, 28, 29, 30, 31, 48, 50, 51, 52, 53, 54, 55, 79, 88, 89, 90, 76, 77]);
+const REPLACES = new Set([2, 11, 12, 17, 18, 27, 28, 29, 30, 31, 48, 50, 51, 52, 53, 54, 55, 79, 76, 77, 97]);
 
 /** Animation asset types: climb, fall, idle, jump, run, swim, walk, and emotes. */
 export const ANIMATION_TYPES = new Set([48, 50, 51, 52, 53, 54, 55, 61]);
@@ -1449,7 +1770,7 @@ export async function outfitWith(avatar: MyAvatar, item: TryOnItem): Promise<{ i
     replaced.add(79);
   }
   const keep = avatar.assets.filter((a) => !replaced.has(a.assetType.id) && !add.some((x) => x.id === a.id));
-  return [...keep.map((a) => ({ id: a.id, type: a.assetType.id, meta: a.meta })), ...add];
+  return [...keep.map((a) => ({ id: a.id, type: a.assetType.id, meta: a.meta })), ...add.map((a) => ({ ...a, meta: metaOf(a.type) }))];
 }
 
 /** Any user's current avatar (same shape as the signed-in user's). */

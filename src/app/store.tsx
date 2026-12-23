@@ -9,8 +9,10 @@ function startRoute(): Route {
   return p === "friends" || p === "chat" || p === "mods" || p === "avatar" ? { name: p } : { name: "home" };
 }
 
+/** "event:<id>" is a campaign Roblox is running right now; it gets its own tab. */
+export type HomeTab = "foryou" | "charts" | "events" | `platform:${number}` | `event:${string}`;
 export type Route =
-  | { name: "home"; tab?: "foryou" | "charts" }
+  | { name: "home"; tab?: HomeTab }
   | { name: "game"; universeId: number }
   | { name: "servers"; universeId: number; placeId: number; gameName: string; openCreate?: boolean }
   | { name: "search"; q: string }

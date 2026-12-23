@@ -1,22 +1,25 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type UIEvent } from "react";
-import { charts, discoverAvatars, friends, homeShelves, type Friend, type Shelf } from "../lib/api";
-import { useMe, useNav, useUi } from "../app/store";
+import { charts, discoverAvatars, friends, homeFeed, PrivateFriendsError, type Friend, type Hero, type Shelf } from "../lib/api";
+import { useMe, useNav, useUi, type HomeTab } from "../app/store";
 import { useFlip, usePresence } from "../lib/motion";
-import { GameGrid, TileRow } from "../components/games";
-import { gameEvents, type GameEvent } from "../lib/gamePage";
-import { useGameThumb } from "../lib/thumbs";
-import { ErrorState, Headshot, Icon, Robux, SectionHeader, Skel, SkeletonGrid, Thumb, Verified } from "../components/ui";
+import { PlatformBanner, PlatformEventTab } from "../components/PlatformEvent";
+import { usePlatformEvents } from "../lib/platformEvent";
+import { FeaturedGrid, GameGrid, TileRow } from "../components/games";
+import { gameEvents, rsvpEvent, type GameEvent } from "../lib/gamePage";
+import { useGameArt, useThumb } from "../lib/thumbs";
+import { Empty, ErrorState, Headshot, Icon, Robux, SectionHeader, Skel, SkeletonGrid, Thumb, Verified } from "../components/ui";
 import { t, fmtDate } from "../lib/i18n";
 
-export const useHomeShelves = () => useQuery({ queryKey: ["home"], queryFn: homeShelves, staleTime: 5 * 60_000 });
+export const useHomeShelves = () => useQuery({ queryKey: ["home"], queryFn: homeFeed, staleTime: 5 * 60_000 });
 export const useFriends = (userId: number) =>
   useQuery({
     queryKey: ["friends", userId],
     queryFn: () => friends(userId),
     // If some names didn't load (Roblox rate limit), try again soon instead of in 45 s.
-    refetchInterval: (q) => (q.state.data?.some((f) => !f.displayName) && q.state.dataUpdateCount < 8 ? 5_000 : 45_000),
+    refetchInterval: (q) => (q.state.error instanceof PrivateFriendsError ? false : q.state.data?.some((f) => !f.displayName) && q.state.dataUpdateCount < 8 ? 5_000 : 45_000),
     enabled: !!userId,
+    retry: (n, e) => n < 1 && !(e instanceof PrivateFriendsError),
   });
 
 function presenceLine(f: Friend) {
@@ -150,8 +153,18 @@ function Shelves({ shelves }: { shelves: Shelf[] }) {
         const isContinue = /continue/i.test(s.title);
         return (
           <section key={s.id} className="shelf">
-            <SectionHeader title={s.title} onMore={isContinue ? () => go({ name: "list", kind: "continue" }) : undefined} />
-            {s.layout === "grid" ? <GameGrid games={s.games.slice(0, 12)} /> : <TileRow games={s.games} />}
+            <SectionHeader
+              title={s.title}
+              onMore={isContinue ? () => go({ name: "list", kind: "continue" }) : s.layout === "featured" ? () => go({ name: "home", tab: `event:${s.id}` }) : undefined}
+            />
+            {s.subtitle ? <p className="shelf-sub muted">{s.subtitle}</p> : null}
+            {s.layout === "featured" ? (
+              <FeaturedGrid games={s.games.slice(0, 4)} />
+            ) : s.layout === "grid" ? (
+              <GameGrid games={s.games.slice(0, 12)} />
+            ) : (
+              <TileRow games={s.games} />
+            )}
           </section>
         );
       })}
@@ -187,58 +200,113 @@ function DiscoverAvatars() {
   );
 }
 
-type HomeEvent = GameEvent & { universeId: number; gameName: string };
+type HomeEvent = GameEvent & { universeId: number; placeId: number; gameName: string };
 
-/** Event banners: live and upcoming events from the experiences on your home feed. */
+/** Live and upcoming events from the experiences on your Home: ones you play first, then campaign games. */
 async function homeEvents(shelves: Shelf[]): Promise<HomeEvent[]> {
+  const rank = (s: Shelf) => (/continue/i.test(s.title) ? 0 : s.layout === "featured" ? 1 : /favou?rite/i.test(s.title) ? 2 : 3);
   const seen = new Set<number>();
-  const games = shelves.flatMap((sh) => sh.games).filter((g) => !seen.has(g.universeId) && seen.add(g.universeId)).slice(0, 24);
-  const lists = await Promise.all(games.map((g) => gameEvents(g.universeId).then((ev) => ev.map((e) => ({ ...e, universeId: g.universeId, gameName: g.name }))).catch(() => [])));
+  const games = [...shelves]
+    .sort((a, b) => rank(a) - rank(b))
+    .flatMap((sh) => sh.games.slice(0, 16))
+    .filter((g) => !seen.has(g.universeId) && seen.add(g.universeId))
+    .slice(0, 40);
+  const lists = await Promise.all(
+    games.map((g) =>
+      gameEvents(g.universeId)
+        .then((ev) => ev.map((e) => ({ ...e, universeId: g.universeId, placeId: g.placeId, gameName: g.name })))
+        .catch(() => []),
+    ),
+  );
   const now = Date.now();
-  const soon = now + 7 * 86_400_000;
+  const soon = now + 14 * 86_400_000;
+  // Live events first (in the order above), then the ones starting soonest.
   return lists
     .flat()
     .filter((e) => Date.parse(e.start) < soon)
-    .sort((a, b) => Math.max(Date.parse(a.start), now) - Math.max(Date.parse(b.start), now))
-    .slice(0, 8);
+    .sort((a, b) => Math.max(Date.parse(a.start), now) - Math.max(Date.parse(b.start), now));
 }
+
+function useHomeEvents(shelves: Shelf[]) {
+  // Roblox's own event first: this asks for up to 40 games and can use up the allowance.
+  const official = usePlatformEvents();
+  const ready = !official.isPending || official.failureCount > 0;
+  return useQuery({ queryKey: ["homeEvents", shelves.map((s) => s.id).join()], queryFn: () => homeEvents(shelves), staleTime: 10 * 60_000, enabled: ready && shelves.length > 0 });
+}
+
+const isLive = (e: GameEvent) => Date.parse(e.start) <= Date.now();
 
 function whenText(e: GameEvent) {
   const now = Date.now();
   const st = Date.parse(e.start);
-  if (st <= now) return t("Live now");
+  if (st <= now) {
+    const left = Math.round((Date.parse(e.end) - now) / 3_600_000);
+    if (left < 1) return t("Ending soon");
+    if (left < 48) return t("Live now · {h}h left", { h: left });
+    return t("Live now");
+  }
   const h = Math.round((st - now) / 3_600_000);
   if (h < 1) return t("Starting soon");
   if (h < 24) return t("Starts in {h}h", { h });
   return fmtDate(new Date(st), { weekday: "short", month: "short", day: "numeric" });
 }
 
+/** One event: artwork, how long is left, and Join or Notify Me right on the card. */
 function EventBanner({ e }: { e: HomeEvent }) {
   const { go } = useNav();
-  const fallback = useGameThumb(e.universeId);
-  const live = Date.parse(e.start) <= Date.now();
+  const { play, toast } = useUi();
+  const qc = useQueryClient();
+  const art = useGameArt(e.universeId, e.imageId);
+  const live = isLive(e);
+  const [going, setGoing] = useState(e.rsvp === "going");
+  const notify = async () => {
+    const next = !going;
+    setGoing(next);
+    try {
+      await rsvpEvent(e.id, next);
+      qc.setQueriesData<HomeEvent[]>({ queryKey: ["homeEvents"] }, (old) => old?.map((x) => (x.id === e.id ? { ...x, rsvp: next ? "going" : "notGoing" } : x)));
+      toast(next ? t("We'll notify you when it starts.") : t("You won't be notified."));
+    } catch (err) {
+      setGoing(!next);
+      toast(t("Couldn't update: {error}", { error: (err as Error).message }), "error");
+    }
+  };
   return (
-    <button className="event-banner" onClick={() => go({ name: "game", universeId: e.universeId })} title={e.title}>
-      {e.imageId ? <Thumb type="Asset" id={e.imageId} size="768x432" className="hev-art" /> : fallback ? <img className="hev-art" src={fallback} alt="" draggable={false} /> : null}
+    <div className="event-banner">
+      <button className="hev-hit" onClick={() => go({ name: "game", universeId: e.universeId })} aria-label={e.title} title={e.title} />
+      {art ? <img className="hev-art" src={art} alt="" draggable={false} /> : null}
       <span className="hev-shade" />
       <span className="hev-text">
         <span className={`hev-when ${live ? "live" : ""}`}>{whenText(e)}</span>
         <b className="hev-title">{e.title}</b>
-        <span className="small ellipsis">{e.subtitle || e.gameName}</span>
+        <span className="hev-foot">
+          <span className="small ellipsis">{e.subtitle ? `${e.gameName} · ${e.subtitle}` : e.gameName}</span>
+          {live ? (
+            e.placeId ? (
+              <button className="btn btn-light btn-small hev-act" onClick={() => play(e.placeId, e.gameName)}>
+                {t("Join Event")}
+              </button>
+            ) : null
+          ) : (
+            <button className="btn btn-secondary btn-small hev-act" onClick={() => void notify()}>
+              {going ? t("✓ Notifying") : t("Notify Me")}
+            </button>
+          )}
+        </span>
       </span>
-    </button>
+    </div>
   );
 }
 
 function EventBanners({ shelves }: { shelves: Shelf[] }) {
-  const q = useQuery({ queryKey: ["homeEvents", shelves.map((s) => s.id).join()], queryFn: () => homeEvents(shelves), staleTime: 10 * 60_000, enabled: shelves.length > 0 });
-  const ev = q.data ?? [];
+  const { go } = useNav();
+  const ev = useHomeEvents(shelves).data ?? [];
   if (!ev.length) return null;
   return (
     <section className="shelf">
-      <SectionHeader title={t("Events")} />
+      <SectionHeader title={t("Events")} onMore={() => go({ name: "home", tab: "events" })} />
       <div className="hev-row hscroll">
-        {ev.map((e) => (
+        {ev.slice(0, 8).map((e) => (
           <EventBanner key={e.id} e={e} />
         ))}
       </div>
@@ -246,23 +314,124 @@ function EventBanners({ shelves }: { shelves: Shelf[] }) {
   );
 }
 
+/** Roblox's own event banner: background, title logo, character art and a Play button. */
+function HeroBanner({ hero }: { hero: Hero }) {
+  const { go } = useNav();
+  const { play } = useUi();
+  // 1320x440 is what Roblox asks for; useThumb falls back to nothing if it isn't ready yet.
+  const bg = useThumb("Asset", hero.background, "768x432");
+  const own = useGameArt(hero.background ? undefined : hero.universeId);
+  const fg = useThumb("Asset", hero.foreground, "420x420");
+  const logo = useThumb("Asset", hero.logo, "420x420");
+  const back = bg ?? own;
+  return (
+    <section className="hero-banner">
+      <button className="hev-hit" onClick={() => go({ name: "game", universeId: hero.universeId })} aria-label={hero.title} title={hero.title} />
+      {back ? <img className="hero-bg" src={back} alt="" draggable={false} /> : null}
+      <span className="hero-shade" style={hero.gradient ? { background: hero.gradient } : undefined} />
+      {fg ? <img className="hero-fg" src={fg} alt="" draggable={false} /> : null}
+      <div className="hero-text">
+        {hero.badge ? <span className="hero-badge">{hero.badge}</span> : null}
+        {logo ? <img className="hero-logo" src={logo} alt={hero.title} draggable={false} /> : <h2>{hero.title}</h2>}
+        {hero.subtitle ? <p>{hero.subtitle}</p> : null}
+        {hero.placeId ? (
+          <button className="btn btn-light hero-play" onClick={() => play(hero.placeId, hero.name || hero.title)}>
+            <Icon name="play-small" size={20} /> {hero.action || t("Play")}
+          </button>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+const Heroes = ({ heroes }: { heroes: Hero[] }) => (
+  <>
+    {heroes.map((h) => (
+      <HeroBanner key={h.id} hero={h} />
+    ))}
+  </>
+);
+
 function ForYou() {
+  const { go } = useNav();
+  const official = usePlatformEvents().data ?? [];
   const q = useHomeShelves();
+  const shelves = q.data?.shelves ?? [];
   return (
     <>
       <FriendsRow />
+      {official.map((ev) => (
+        <PlatformBanner key={ev.universeId} ev={ev} onOpen={() => go({ name: "home", tab: `platform:${ev.universeId}` })} />
+      ))}
       {q.isLoading ? (
         <SkeletonShelves />
       ) : q.error ? (
         <ErrorState error={q.error} retry={() => q.refetch()} />
       ) : (
         <>
-          <EventBanners shelves={q.data ?? []} />
-          <Shelves shelves={(q.data ?? []).slice(0, 2)} />
+          <Heroes heroes={(q.data?.heroes ?? []).filter((h) => !official.some((ev) => ev.universeId === h.universeId))} />
+          <Shelves shelves={shelves.filter((s) => s.layout === "featured")} />
+          <EventBanners shelves={shelves} />
+          <Shelves shelves={shelves.filter((s) => s.layout !== "featured").slice(0, 2)} />
           <DiscoverAvatars />
-          <Shelves shelves={(q.data ?? []).slice(2)} />
+          <Shelves shelves={shelves.filter((s) => s.layout !== "featured").slice(2)} />
         </>
       )}
+    </>
+  );
+}
+
+/** Every event from the experiences on your Home. */
+function EventsTab() {
+  const q = useHomeShelves();
+  const ev = useHomeEvents(q.data?.shelves ?? []);
+  const live = (ev.data ?? []).filter(isLive);
+  const next = (ev.data ?? []).filter((e) => !isLive(e));
+  if (q.error) return <ErrorState error={q.error} retry={() => q.refetch()} />;
+  if (q.isLoading || ev.isLoading) return <SkeletonShelves />;
+  if (!live.length && !next.length) return <Empty icon="calendar-star">{t("No events right now.")}</Empty>;
+  return (
+    <>
+      <Heroes heroes={q.data?.heroes ?? []} />
+      {[
+        { title: t("Happening now"), list: live },
+        { title: t("Coming up"), list: next },
+      ].map((g) =>
+        g.list.length ? (
+          <section key={g.title} className="shelf">
+            <SectionHeader title={g.title} />
+            <div className="hev-grid">
+              {g.list.map((e) => (
+                <EventBanner key={e.id} e={e} />
+              ))}
+            </div>
+          </section>
+        ) : null,
+      )}
+    </>
+  );
+}
+
+/** A campaign's own page: its games as wide cards, and any events those games are running. */
+function CampaignTab({ shelf }: { shelf: Shelf }) {
+  const ev = useHomeEvents([shelf]).data ?? [];
+  return (
+    <>
+      <section className="shelf">
+        <SectionHeader title={shelf.title} />
+        {shelf.subtitle ? <p className="shelf-sub muted">{shelf.subtitle}</p> : null}
+        <FeaturedGrid games={shelf.games} />
+      </section>
+      {ev.length ? (
+        <section className="shelf">
+          <SectionHeader title={t("Events")} />
+          <div className="hev-grid">
+            {ev.map((e) => (
+              <EventBanner key={e.id} e={e} />
+            ))}
+          </div>
+        </section>
+      ) : null}
     </>
   );
 }
@@ -288,19 +457,45 @@ function SkeletonShelves() {
   );
 }
 
-export function Home({ tab = "foryou" }: { tab?: "foryou" | "charts" }) {
+export function Home({ tab = "foryou" }: { tab?: HomeTab }) {
   const { go } = useNav();
+  const feed = useHomeShelves().data;
+  const events = usePlatformEvents().data;
+  const official = events?.find((ev) => tab === `platform:${ev.universeId}`);
+  // Campaigns come and go: each one Roblox is running gets a tab, and it disappears when it ends.
+  const campaigns = (feed?.shelves ?? []).filter((s) => s.layout === "featured");
+  const open = campaigns.find((s) => tab === `event:${s.id}`);
+  const tabs: { id: HomeTab; label: string }[] = [
+    { id: "foryou", label: t("For you") },
+    ...(events ?? []).map((ev) => ({ id: `platform:${ev.universeId}` as HomeTab, label: ev.name })),
+    { id: "charts", label: t("Charts") },
+    { id: "events", label: t("Events") },
+    ...campaigns.map((s) => ({ id: `event:${s.id}` as HomeTab, label: s.title })),
+  ];
+  const shown: HomeTab = (tab.startsWith("event:") && !open) || (tab.startsWith("platform:") && !official) ? "foryou" : tab;
+  // A new tab starts at the top.
+  const page = useRef<HTMLDivElement>(null);
+  const first = useRef(true);
+  useEffect(() => {
+    if (!first.current) page.current?.closest(".content")?.scrollTo({ top: 0 });
+    first.current = false;
+  }, [shown]);
   return (
-    <div className="page">
+    <div className="page" ref={page}>
       <div className="tabs">
-        <button className={tab === "foryou" ? "active" : ""} onClick={() => go({ name: "home", tab: "foryou" })}>
-          {t("For you")}
-        </button>
-        <button className={tab === "charts" ? "active" : ""} onClick={() => go({ name: "home", tab: "charts" })}>
-          {t("Charts")}
-        </button>
+        {tabs.map((x) => (
+          <button key={x.id} className={shown === x.id ? "active" : ""} onClick={() => go({ name: "home", tab: x.id })}>
+            {x.label}
+          </button>
+        ))}
       </div>
-      {tab === "foryou" ? <ForYou /> : <Charts />}
+      {official ? (
+        <PlatformEventTab
+          key={official.universeId}
+          ev={official}
+          renderEvent={(e) => <EventBanner key={e.id} e={{ ...e, universeId: official.universeId, placeId: official.placeId, gameName: official.name }} />}
+        />
+      ) : open ? <CampaignTab key={open.id} shelf={open} /> : shown === "events" ? <EventsTab /> : shown === "charts" ? <Charts /> : <ForYou />}
     </div>
   );
 }

@@ -1,10 +1,11 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   addChatMembers,
   chatMessages,
   chatThreads,
   markConversationsRead,
+  olderChatMessages,
   sendChat,
   sendTrustedFriendRequest,
   sendTyping,
@@ -21,6 +22,7 @@ import { ErrorState, Headshot, Icon, SkeletonMessages, SkeletonRows, Spinner, Ve
 import { useFriends } from "./Home";
 import { friendlyError } from "./People";
 import { fmtDate, t } from "../lib/i18n";
+import { shiftScroll } from "../lib/smoothScroll";
 
 type Names = Map<number, { name: string; displayName: string; hasVerifiedBadge?: boolean }>;
 
@@ -316,6 +318,58 @@ function ReplyQuote({ target, names, mine }: { target?: ChatMessage; names: Name
   );
 }
 
+type History = { messages: ChatMessage[]; /** Where older messages continue; null until the first older page is asked for. */ cursor: string | null };
+
+/**
+ * Roblox's newest page only holds about 20 messages, so older pages are kept beside it. The newest
+ * page wins where they overlap; anything it pushes out stays in the history.
+ */
+function withLatest(h: History, latest: ChatMessage[]): History {
+  if (!latest.length) return h;
+  const ids = new Set(latest.map((m) => m.id));
+  // Too much arrived at once to join the two up: start again from the newest page.
+  if (h.messages.length && !h.messages.some((m) => ids.has(m.id))) return { messages: latest, cursor: null };
+  const from = Math.min(...latest.map((m) => Date.parse(m.createdAt)));
+  return { ...h, messages: [...h.messages.filter((m) => !ids.has(m.id) && Date.parse(m.createdAt) <= from), ...latest] };
+}
+
+function useMessages(id: string) {
+  const q = useQuery({ queryKey: ["chatMessages", id], queryFn: () => chatMessages(id), refetchInterval: 5_000 });
+  const [history, setHistory] = useState<History>({ messages: [], cursor: null });
+  const [loading, setLoading] = useState(false);
+  const busy = useRef(false);
+  const retryAt = useRef(0);
+  const latest = q.data?.messages;
+  useEffect(() => {
+    if (latest) setHistory((h) => withLatest(h, latest));
+  }, [latest]);
+  const messages = useMemo(
+    () => [...withLatest(history, latest ?? []).messages].sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt)),
+    [history, latest],
+  );
+  const cursor = history.cursor ?? q.data?.nextCursor ?? "";
+  const loadOlder = async () => {
+    if (busy.current || !cursor || Date.now() < retryAt.current) return;
+    busy.current = true;
+    setLoading(true);
+    try {
+      const page = await olderChatMessages(id, cursor);
+      setHistory((h) => {
+        // Started over while this was loading.
+        if (h.cursor !== null && h.cursor !== cursor) return h;
+        const have = new Set(h.messages.map((m) => m.id));
+        return { messages: [...page.messages.filter((m) => !have.has(m.id)), ...h.messages], cursor: page.nextCursor === cursor ? "" : page.nextCursor || "" };
+      });
+    } catch {
+      retryAt.current = Date.now() + 3_000;
+    } finally {
+      busy.current = false;
+      setLoading(false);
+    }
+  };
+  return { q, messages, loadOlder, hasOlder: !!cursor, loadingOlder: loading, retryAt };
+}
+
 function Thread({ c, names }: { c: Conversation; names: Names }) {
   const me = useMe();
   const { go } = useNav();
@@ -333,16 +387,12 @@ function Thread({ c, names }: { c: Conversation; names: Names }) {
   const bottom = useRef<HTMLDivElement>(null);
   const other = otherUser(c, me.id);
   const otherName = names.get(other);
-  const q = useQuery({ queryKey: ["chatMessages", c.id], queryFn: () => chatMessages(c.id), refetchInterval: 5_000 });
+  const { q, messages, loadOlder, hasOlder, loadingOlder, retryAt } = useMessages(c.id);
   const trusted = useQuery({
     queryKey: ["trustedStatus", other],
     queryFn: () => trustedStatus(other),
     enabled: c.type === "direct" && !!other,
   });
-  const messages = useMemo(
-    () => [...(q.data?.messages ?? [])].sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt)),
-    [q.data],
-  );
   const byId = useMemo(() => new Map(messages.map((m) => [m.id, m])), [messages]);
   // Messages present on first load appear at once; only newly arriving ones animate in.
   const seen = useRef(new Set<string>());
@@ -351,19 +401,45 @@ function Thread({ c, names }: { c: Conversation; names: Names }) {
     messages.forEach((m) => seen.current.add(m.id));
     primed.current = true;
   }
+  // Older messages loaded above the ones you're reading: keep your place, and don't animate them in.
+  const top = useRef<{ id?: string; height: number }>({ height: 0 });
+  if (top.current.id && messages[0]?.id !== top.current.id) {
+    const upTo = messages.findIndex((m) => m.id === top.current.id);
+    messages.slice(0, Math.max(0, upTo)).forEach((m) => seen.current.add(m.id));
+  }
+  useLayoutEffect(() => {
+    const list = bottom.current?.parentElement;
+    if (!list) return;
+    const was = top.current;
+    if (was.id && messages[0]?.id !== was.id && messages.some((m) => m.id === was.id)) shiftScroll(list, list.scrollHeight - was.height);
+    top.current = { id: messages[0]?.id, height: list.scrollHeight };
+  });
   useEffect(() => {
     messages.forEach((m) => seen.current.add(m.id));
   }, [messages]);
   // Follow the newest message. Roblox sends a fixed-size page of recent messages, so the count
   // can stay the same when one arrives: key on the newest message instead. Your own messages
   // always scroll into view; someone else's only if you were already reading at the bottom.
+  const older = useRef(loadOlder);
+  older.current = loadOlder;
+  // Still near the top once a page is in (it was short, or it failed): get the next one without waiting for a scroll.
+  useEffect(() => {
+    const list = bottom.current?.parentElement;
+    if (!list || !hasOlder || loadingOlder || !scrolled.current) return;
+    if (list.scrollTop >= 500) return;
+    const timer = setTimeout(() => void older.current(), Math.max(100, retryAt.current - Date.now() + 50));
+    return () => clearTimeout(timer);
+  }, [messages, hasOlder, loadingOlder]);
   const scrolled = useRef(false);
   const nearBottom = useRef(true);
   const last = messages[messages.length - 1];
   useEffect(() => {
     const list = bottom.current?.parentElement;
     if (!list) return;
-    const onScroll = () => (nearBottom.current = list.scrollHeight - list.scrollTop - list.clientHeight < 120);
+    const onScroll = () => {
+      nearBottom.current = list.scrollHeight - list.scrollTop - list.clientHeight < 120;
+      if (list.scrollTop < 500) void older.current();
+    };
     list.addEventListener("scroll", onScroll, { passive: true });
     return () => list.removeEventListener("scroll", onScroll);
   }, [c.id, q.isSuccess]);
@@ -481,7 +557,9 @@ function Thread({ c, names }: { c: Conversation; names: Names }) {
           <ErrorState error={q.error} retry={() => q.refetch()} />
         ) : (
           <>
-            {!q.data?.nextCursor ? (
+            {hasOlder ? (
+              <div className="older-messages">{loadingOlder ? <Spinner size={18} /> : null}</div>
+            ) : (
               <div className="first-convo">
                 <Headshot userId={other} size={56} />
                 <div className="first-convo-name">{otherName?.displayName ?? title(c, names, me.id)}</div>
@@ -490,7 +568,7 @@ function Thread({ c, names }: { c: Conversation; names: Names }) {
                   {t("Be careful when you chat. Don't share personal info or move to another chat app. You can block or report anyone from their profile.")}
                 </p>
               </div>
-            ) : null}
+            )}
             {messages.map((m, i) => {
               const mine = m.senderUserId === me.id;
               if (m.type === "system" || !m.senderUserId) {

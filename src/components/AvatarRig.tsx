@@ -1,12 +1,26 @@
 // @ts-nocheck — drives the BTR renderer through its untyped globals.
 import { useEffect, useRef, useState } from "react";
-import { myAvatar, outfitWith, previewAnimationId, userAvatar, type MyAvatar } from "../lib/api";
+import { metaOf, myAvatar, outfitWith, previewAnimationId, userAvatar, type AssetMeta, type MyAvatar, type Scales } from "../lib/api";
 import { ensureBTR, loadEmoteClip } from "../lib/btr";
 import { Avatar3D } from "./Avatar3D";
 import { t } from "../lib/i18n";
 
 /** Movement/emote animations aren't worn on the body; classic head/face yield to a Dynamic Head. */
-const SKIP_TYPES = new Set([24, 48, 49, 50, 51, 52, 53, 54, 55, 56, 61]);
+const SKIP_TYPES = new Set([24, 48, 49, 50, 51, 52, 53, 54, 55, 56, 61, 97]);
+/** Where the camera looks for each part of the avatar being edited. */
+const SHOTS = {
+  body: { zoom: 12.5, y: 2.9, turn: 0 },
+  face: { zoom: 4.4, y: 4.45, turn: 0 },
+  head: { zoom: 6.2, y: 4.3, turn: 0 },
+  upper: { zoom: 8.5, y: 3.5, turn: 0 },
+  back: { zoom: 8.5, y: 3.5, turn: Math.PI },
+  legs: { zoom: 8, y: 1.6, turn: 0 },
+  /** The whole body in the top half, clear of the adjust panel. */
+  fit: { zoom: 14, y: -0.4, turn: 0 },
+};
+export type Shot = keyof typeof SHOTS;
+/** Unsaved changes shown on the avatar while they're being made. */
+export type LiveLook = { meta?: Record<number, AssetMeta>; scales?: Scales } | null;
 const DEFAULT_IDLE = { R15: 507766388, R6: 180435571 };
 /** Roblox's classic R6 idle animations (looked-around + breathing). */
 const R6_IDLES = [180435571, 180435792];
@@ -29,6 +43,10 @@ export type AvatarRigProps = {
   view?: { zoom: number; yawDeg: number; focusY: number; zoomMin?: number; zoomMax?: number; yawMin?: number; yawMax?: number } | null;
   /** Called when the person drags or scrolls the preview themselves (zoom distance, turn in degrees). */
   onViewChange?: (v: { zoom: number; yawDeg: number }) => void;
+  /** Which part of the avatar the camera frames. Changing it moves the camera there. */
+  shot?: Shot;
+  /** Unsaved adjustments to show right away. */
+  live?: LiveLook;
   className?: string;
 };
 
@@ -58,7 +76,7 @@ async function dress(avatar: any, data: MyAvatar, assets: { id: number; type: nu
   for (const a of assets) {
     if (SKIP_TYPES.has(a.type)) continue;
     if (dynamicHead && (a.type === 17 || a.type === 18)) continue;
-    avatar.addAsset(a.id, a.type, a.meta ?? null);
+    avatar.addAsset(a.id, a.type, metaOf(a.type, a.meta as AssetMeta | null));
   }
   avatar.startLoadingAssets();
   await Promise.race([avatar.waitForAppearance(), new Promise((r) => setTimeout(r, 60_000))]);
@@ -71,7 +89,7 @@ async function dress(avatar: any, data: MyAvatar, assets: { id: number; type: nu
  * The rigged, animated avatar (BTR renderer): wears the real assets and loops the first
  * equipped emote. Falls back to the static 3D snapshot if it can't load.
  */
-export function AvatarRig({ userId, self = false, version = 0, tryOn, emoteId, backdrop, rigType, view, onViewChange, className = "" }: AvatarRigProps) {
+export function AvatarRig({ userId, self = false, version = 0, tryOn, emoteId, backdrop, rigType, view, onViewChange, shot, live, className = "" }: AvatarRigProps) {
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<any>(null);
   const track = useRef<any>(null);
@@ -154,7 +172,7 @@ export function AvatarRig({ userId, self = false, version = 0, tryOn, emoteId, b
       if (cancelled) return;
       stage = "animate";
       // Full-body framing like the app's avatar preview (BTR defaults to a head-and-shoulders shot).
-      if (s.cameraFocus) s.cameraFocus.y = 2.9;
+      if (s.cameraFocus && !shotRef.current) s.cameraFocus.y = 2.9;
       if (view) framed.current = true;
       if (!framed.current) {
         // Wide banners (profiles) frame closer than the tall Avatar-page preview.
@@ -217,6 +235,56 @@ export function AvatarRig({ userId, self = false, version = 0, tryOn, emoteId, b
       cancelled = true;
     };
   }, [rawData, rigType, tryOn?.id, tryOn?.itemType, emoteId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Glide the camera to the part being edited (face for makeup, legs for shoes...).
+  const shotRef = useRef(shot);
+  shotRef.current = shot;
+  const framedShot = useRef<Shot | null>(null);
+  useEffect(() => {
+    const s = scene.current;
+    if (!shot || !s || state !== "ready" || busy || !s.cameraFocus) return;
+    // The heights above are for a classic body: follow the head on taller and shorter ones.
+    const headY = Number(s.avatar?.parts?.Head?.matrixNoScale?.elements?.[13]);
+    const lift = Number.isFinite(headY) && headY > 1 ? headY - 4.5 : 0;
+    const share = shot === "face" || shot === "head" ? 1 : shot === "upper" || shot === "back" ? 0.75 : 0;
+    const same = framedShot.current === shot;
+    framedShot.current = shot;
+    const from = { zoom: s.cameraZoom, y: s.cameraFocus.y };
+    // After an item changes only the height is corrected, so your own zoom and angle stay.
+    const to = { zoom: same ? from.zoom : SHOTS[shot].zoom, y: SHOTS[shot].y + lift * share };
+    if (!same) s._launcherLookTargetY = SHOTS[shot].turn;
+    const start = performance.now();
+    let frame = 0;
+    const step = () => {
+      const p = Math.min(1, (performance.now() - start) / 420);
+      const e = 1 - (1 - p) ** 3;
+      s.cameraZoom = from.zoom + (to.zoom - from.zoom) * e;
+      s.cameraFocus.y = from.y + (to.y - from.y) * e;
+      if (p < 1) frame = requestAnimationFrame(step);
+    };
+    step();
+    return () => cancelAnimationFrame(frame);
+  }, [shot, state, busy]);
+
+  // Unsaved adjustments: change the items already on the avatar instead of dressing it again.
+  useEffect(() => {
+    const a = scene.current?.avatar;
+    if (!a || !rawData || state !== "ready" || busy) return;
+    let layers = false;
+    let moved = false;
+    for (const asset of a.assets ?? []) {
+      const saved = rawData.assets.find((x) => x.id === asset.id);
+      if (!saved) continue;
+      const next = live?.meta?.[asset.id] ?? metaOf(saved.assetType.id, saved.meta);
+      if (JSON.stringify(next) === JSON.stringify(asset.meta ?? null)) continue;
+      layers ||= (next?.order ?? null) !== (asset.meta?.order ?? null);
+      asset.meta = next;
+      moved = true;
+    }
+    if (moved) a.shouldRefreshBodyParts = true;
+    if (layers) a.shouldRefreshLayeredClothing = true;
+    a.setScales(live?.scales ?? rawData.scales ?? {});
+  }, [live, rawData, state, busy]);
 
   // In the editor the camera is driven only by us: drags and scrolls are taken before the viewer
   // sees them, clamped to the editor limits and reported live, so nothing overshoots or snaps back.

@@ -8,8 +8,16 @@ import { communities, DEFAULT_FILTERS, filtersActive, type MarketFilters,
   profileBackground,
 } from "../lib/api";
 import { saveCurrentOutfit } from "../lib/extras";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useAvatarHistory } from "../lib/avatarHistory";
+import { AvatarAdjust } from "../components/AvatarAdjust";
+import type { LiveLook, Shot } from "../components/AvatarRig";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  applyLook,
+  metaOf,
+  ownedItems,
+  wearParts,
+  type AvatarPart,
   currentlyWearing,
   equipEmote,
   renderTryOn,
@@ -64,13 +72,14 @@ const CUSTOMIZE_TABS = {
   Clothing: [64, 65, 67, 68, 66, 69, 72, 70, 71, 11, 12, 2],
   Accessories: [8, 42, 43, 46, 47, 44, 45, 19],
   Backgrounds: [BACKGROUND_TYPE],
-  Animations: [48, 50, 51, 52, 53, 54, 55],
+  Animations: [48, 50, 51, 52, 53, 54, 55, 97],
   Emotes: [61, 78],
   Makeup: [88, 89, 90, 76, 77],
 } as const;
-type CustomizeTab = "Avatars" | keyof typeof CUSTOMIZE_TABS;
+type CustomizeTab = "All" | "Avatars" | keyof typeof CUSTOMIZE_TABS;
 /** Tab labels, translated at render time. */
 const CUSTOMIZE_LABELS: Record<CustomizeTab, () => string> = {
+  All: () => t("All"),
   Avatars: () => t("Avatars"),
   Body: () => t("Body"),
   Clothing: () => t("Clothing"),
@@ -80,10 +89,23 @@ const CUSTOMIZE_LABELS: Record<CustomizeTab, () => string> = {
   Emotes: () => t("Emotes"),
   Makeup: () => t("Makeup"),
 };
-const CUSTOMIZE_ORDER: CustomizeTab[] = ["Avatars", "Body", "Clothing", "Accessories", "Backgrounds", "Animations", "Emotes", "Makeup"];
+const CUSTOMIZE_ORDER: CustomizeTab[] = ["All", "Avatars", "Body", "Clothing", "Accessories", "Backgrounds", "Animations", "Emotes", "Makeup"];
 
 /** Types where only one can be worn at a time. */
-const SINGLE_SLOT = new Set([2, 11, 12, 17, 18, 27, 28, 29, 30, 31, 48, 50, 51, 52, 53, 54, 55, 76, 77, 79]);
+const SINGLE_SLOT = new Set([2, 11, 12, 17, 18, 27, 28, 29, 30, 31, 48, 50, 51, 52, 53, 54, 55, 76, 77, 79, 97]);
+/** Types that can't be worn together: a classic head and a dynamic one. */
+const conflicts = (type: number) => (type === 17 || type === 79 ? [17, 79] : [type]);
+
+/** Which part of the avatar to frame for the kind of item being looked at. */
+function shotFor(types: readonly number[] | null | undefined): Shot {
+  const has = (...x: number[]) => !!types?.length && types.every((v) => x.includes(v));
+  if (has(88, 89, 90, 76, 77, 18, 42)) return "face";
+  if (has(8, 17, 79, 18, 41)) return "head";
+  if (has(46)) return "back";
+  if (has(43, 44, 45, 64, 65, 67, 68, 11, 2, 27)) return "upper";
+  if (has(66, 69, 70, 71, 72, 12, 30, 31)) return "legs";
+  return "body";
+}
 
 
 type Selected = { id: number; itemType: "Asset" | "Bundle"; assetType?: number } | null;
@@ -168,7 +190,7 @@ function DetailsPanel({ sel, onClose, worn, onToggle }: { sel: Selected; onClose
               cta={
                 onToggle ? (
                   <button className="btn btn-primary btn-block" onClick={onToggle}>
-                    {q.data?.assetType === EMOTE_TYPE ? (worn ? "Unequip" : "Equip") : worn ? "Remove" : "Wear"}
+                    {q.data?.assetType === EMOTE_TYPE ? (worn ? t("Unequip") : t("Equip")) : worn ? t("Remove") : t("Wear")}
                   </button>
                 ) : undefined
               }
@@ -212,7 +234,7 @@ function TryOnBar({ item, busy }: { item: NonNullable<Selected>; busy: boolean }
     const path = item.itemType === "Bundle" ? "bundles" : "catalog";
     try {
       await navigator.clipboard.writeText(`https://www.roblox.com/${path}/${item.id}`);
-      toast("Link copied.");
+      toast(t("Link copied."));
     } catch {
       toast(t("Couldn't copy the link."), "error");
     }
@@ -229,10 +251,10 @@ function TryOnBar({ item, busy }: { item: NonNullable<Selected>; busy: boolean }
         {menu ? (
           <div className="menu up">
             <button onClick={() => (setMenu(false), go({ name: "item", itemType: item.itemType, id: item.id }))}>
-              <Icon name="circle-i" size={18} /> View Details Page
+              <Icon name="circle-i" size={18} /> {t("View Details Page")}
             </button>
             <button onClick={copy}>
-              <Icon name="chain-link" size={18} /> Copy Link
+              <Icon name="chain-link" size={18} /> {t("Copy Link")}
             </button>
           </div>
         ) : null}
@@ -247,17 +269,29 @@ function Preview({
   tryOn,
   emoteId,
   rigType,
+  shot,
+  live,
+  onLive,
+  onShot,
+  onChanged,
   onClearTryOn,
 }: {
   version: number;
   tryOn: Selected;
   emoteId?: number | null;
   rigType?: "R6" | "R15" | null;
+  shot: Shot;
+  live: LiveLook;
+  onLive: (l: LiveLook) => void;
+  onShot: (s: Shot) => void;
+  onChanged: Changed;
   onClearTryOn: () => void;
 }) {
   const me = useMe();
   const qc = useQueryClient();
-  const [mode, setMode] = useState<"3d" | "2d">(() => {
+  const { toast } = useUi();
+  const [adjusting, setAdjusting] = useState(false);
+  const [chosenMode, setMode] = useState<"3d" | "2d">(() => {
     try {
       return (localStorage.getItem("ruby.avatarPreview") as "3d" | "2d") || "3d";
     } catch {
@@ -265,6 +299,31 @@ function Preview({
     }
   });
   const avatar = useQuery({ queryKey: ["myAvatar"], queryFn: myAvatar });
+  // Adjusting needs the live 3D avatar.
+  const mode = adjusting ? "3d" : chosenMode;
+  const failed = useCallback((e: unknown) => toast(t("Couldn't update avatar: {error}", { error: friendlyError(e) }), "error"), [toast]);
+  const refresh = async () => {
+    await redrawAvatar();
+    await qc.invalidateQueries({ queryKey: ["myAvatar"] });
+    qc.invalidateQueries({ queryKey: ["wearing", me.id] });
+    setTimeout(() => invalidateAvatar(me.id), 1500);
+    onChanged();
+  };
+  const history = useAvatarHistory(avatar.data, async (look) => {
+    try {
+      await applyLook(look);
+    } catch (e) {
+      failed(e);
+      throw e;
+    } finally {
+      await refresh();
+    }
+  });
+  const closeAdjust = useCallback(() => {
+    setAdjusting(false);
+    onLive(null);
+    onShot("body");
+  }, [onLive, onShot]);
   const setPreview = (m: "3d" | "2d") => {
     setMode(m);
     try {
@@ -274,10 +333,12 @@ function Preview({
     }
   };
   const switchType = async (rig: "R6" | "R15") => {
-    await setAvatarType(rig);
-    await redrawAvatar();
-    qc.invalidateQueries({ queryKey: ["myAvatar"] });
-    setTimeout(() => invalidateAvatar(me.id), 1500);
+    try {
+      await setAvatarType(rig);
+      await refresh();
+    } catch (e) {
+      failed(e);
+    }
   };
   // 3D tries items on locally in the rigged avatar; 2D asks Roblox to render a picture.
   const render = useTryOn(mode === "2d" ? tryOn : null, "2d", avatar.data);
@@ -286,24 +347,44 @@ function Preview({
   return (
     <div className={`preview ${backdrop ? "has-backdrop" : ""}`} style={backdrop && mode === "2d" ? { backgroundImage: `url("${backdrop}")` } : undefined}>
       {mode === "3d" ? (
-        <AvatarRig userId={me.id} self version={version} tryOn={tryOn} emoteId={emoteId} rigType={rigType} backdrop={backdrop} className="preview-3d" />
+        <AvatarRig userId={me.id} self version={version} tryOn={tryOn} emoteId={emoteId} rigType={rigType} shot={shot} live={live} backdrop={backdrop} className="preview-3d" />
       ) : render.data ? (
         <img src={render.data} alt="" className="preview-render fade-in" key={render.data} />
       ) : (
         <Thumb type="Avatar" id={me.id} size="720x720" className="preview-render" />
       )}
       {render.error ? <div className="tryon-chip error">{friendlyError(render.error)}</div> : null}
-      {trying ? <TryOnBar item={tryOn!} busy={render.isFetching} /> : null}
-      <div className="preview-undo">
-        {/* The app's Undo reverts the last try-on; Redo has nothing to replay here. */}
-        <button className="icon-btn" onClick={onClearTryOn} disabled={!trying} aria-label={t("Undo")} title={t("Undo")}>
+      {trying && !adjusting ? <TryOnBar item={tryOn!} busy={render.isFetching} /> : null}
+      {adjusting ? <AvatarAdjust avatar={avatar.data} onLive={onLive} onShot={onShot} onSaved={refresh} onError={failed} onClose={closeAdjust} /> : null}
+      <div className={`preview-undo ${adjusting ? "adjusting" : ""}`}>
+        {adjusting ? null : (
+          <button
+            className="icon-btn"
+            onClick={() => {
+              onClearTryOn();
+              setAdjusting(true);
+            }}
+            aria-label={t("Adjust avatar")}
+            title={t("Adjust avatar")}
+          >
+            <Icon name="person-standing-gear" size={22} />
+          </button>
+        )}
+        {/* Undo stops a try-on first, then steps back through saved changes. */}
+        <button
+          className="icon-btn"
+          onClick={() => (trying ? onClearTryOn() : void history.undo().catch(() => undefined))}
+          disabled={history.busy || (!trying && !history.canUndo)}
+          aria-label={t("Undo")}
+          title={t("Undo")}
+        >
           <Icon name="arrow-curl-to-left" size={20} />
         </button>
-        <button className="icon-btn" disabled aria-label={t("Redo")} title={t("Redo")}>
+        <button className="icon-btn" onClick={() => void history.redo().catch(() => undefined)} disabled={history.busy || !history.canRedo} aria-label={t("Redo")} title={t("Redo")}>
           <Icon name="arrow-curl-to-right" size={20} />
         </button>
       </div>
-      <div className="preview-tools">
+      <div className="preview-tools" hidden={adjusting}>
         <div className="segmented small">
           {(["R6", "R15"] as const).map((rig) => (
             <button key={rig} className={avatar.data?.playerAvatarType === rig ? "active" : ""} onClick={() => switchType(rig)}>
@@ -332,24 +413,42 @@ function Customize({
   details,
   onDetails,
   onChanged,
+  onLive,
+  onShot,
 }: {
   onSelect: (s: Selected) => void;
   selected: Selected;
   details: boolean;
   onDetails: (open: boolean) => void;
   onChanged: Changed;
+  onLive: (l: LiveLook) => void;
+  onShot: (s: Shot) => void;
 }) {
   const me = useMe();
   const qc = useQueryClient();
   const { toast } = useUi();
+  const [filter, setFilter] = useState("");
   const [tab, setTab] = useState<CustomizeTab>("Clothing");
   const avatar = useQuery({ queryKey: ["myAvatar"], queryFn: myAvatar });
   const wearing = useQuery({ queryKey: ["wearing", me.id], queryFn: () => currentlyWearing(me.id), enabled: tab === "Backgrounds" });
   const items = useQuery({
     queryKey: ["inventory", me.id, tab],
-    enabled: tab !== "Avatars",
+    enabled: tab !== "Avatars" && tab !== "All",
     queryFn: async () => boughtFirst(await inventory(me.id, [...CUSTOMIZE_TABS[tab as keyof typeof CUSTOMIZE_TABS]])),
   });
+  const owned = useInfiniteQuery({
+    queryKey: ["ownedItems", me.id],
+    enabled: tab === "All",
+    queryFn: ({ pageParam }) => ownedItems(pageParam),
+    initialPageParam: "",
+    getNextPageParam: (last) => last.next || undefined,
+  });
+  // Searching "All" looks through everything you own, so keep loading while there's a search.
+  const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = owned;
+  const pages = owned.data?.pages.length ?? 0;
+  useEffect(() => {
+    if (tab === "All" && filter.trim() && hasNextPage && !isFetchingNextPage && !isFetchNextPageError && pages < 40) void fetchNextPage();
+  }, [tab, filter, hasNextPage, isFetchingNextPage, isFetchNextPageError, pages, fetchNextPage]);
   const fits = useQuery({ queryKey: ["outfits", me.id], enabled: tab === "Avatars", queryFn: () => outfits(me.id) });
   // The equipped background (it isn't in the worn-assets list).
   const bg = useQuery({ queryKey: ["profileBackground", me.id], queryFn: () => profileBackground(me.id!), enabled: !!me.id, staleTime: 60_000 });
@@ -383,7 +482,17 @@ function Customize({
           ? [bodyPart]
           : activeSlot.types
         : null;
-  const shownItems = (items.data ?? []).filter((it) => !shownTypes || shownTypes.includes(it.assetTypeId));
+  type Card = { key: string; id: number; name: string; assetTypeId: number | null; parts: AvatarPart[] };
+  const seen = new Set<string>();
+  const wanted = filter.trim().toLowerCase();
+  const shownItems: Card[] = (
+    tab === "All"
+      ? (owned.data?.pages ?? []).flatMap((p) => p.items).filter((x) => !seen.has(x.key) && seen.add(x.key))
+      : (items.data ?? []).filter((it) => !shownTypes || shownTypes.includes(it.assetTypeId)).map((it) => ({ key: String(it.id), id: it.id, name: it.name, assetTypeId: it.assetTypeId, parts: [] }))
+  ).filter((x) => !wanted || x.name.toLowerCase().includes(wanted));
+  const list = tab === "All" ? owned : items;
+  const shot = tab === "Makeup" ? "face" : shotFor(shownTypes);
+  useEffect(() => onShot(shot), [shot, onShot]);
   const wornOf = (types: number[]) => (avatar.data?.assets ?? []).find((a) => types.includes(a.assetType.id))?.id;
   const makeupLayers = (avatar.data?.assets ?? []).filter((a) => MAKEUP_LAYER_TYPES.includes(a.assetType.id));
   const clearTab = async () => {
@@ -423,11 +532,11 @@ function Customize({
         let next: { id: number; meta?: unknown }[];
         if (worn.has(id)) next = current.filter((a) => a.id !== id);
         else {
-          const keep = SINGLE_SLOT.has(assetTypeId) ? current.filter((a) => a.assetType.id !== assetTypeId) : current;
-          next = [...keep, { id }];
+          const keep = SINGLE_SLOT.has(assetTypeId) ? current.filter((a) => !conflicts(assetTypeId).includes(a.assetType.id)) : current;
+          next = [...keep, { id, meta: metaOf(assetTypeId) }];
         }
         const res = await setWearing(next.map((a) => ({ id: a.id, ...(a.meta ? { meta: a.meta } : {}) })));
-        if (res.invalidAssetIds?.length) toast("Roblox rejected that combination of items.", "error");
+        if (res.invalidAssetIds?.length) toast(t("Roblox rejected that combination of items."), "error");
       }
       await afterChange();
     } catch (e) {
@@ -444,7 +553,20 @@ function Customize({
     }
   };
 
-  const typeOf = (id: number) => items.data?.find((i) => i.id === id)?.assetTypeId ?? 0;
+  /** Put on a whole bundle (or take it off if it's all on). */
+  const toggleParts = async (parts: AvatarPart[], on: boolean) => {
+    try {
+      const ids = new Set(parts.map((p) => p.id));
+      const res = on
+        ? await setWearing((avatar.data?.assets ?? []).filter((a) => !ids.has(a.id)).map((a) => ({ id: a.id, ...(a.meta ? { meta: a.meta } : {}) })))
+        : await wearParts(parts);
+      if (res.invalidAssetIds?.length) toast(t("Roblox rejected that combination of items."), "error");
+      await afterChange();
+    } catch (e) {
+      toast(t("Couldn't update avatar: {error}", { error: friendlyError(e) }), "error");
+    }
+  };
+  const typeOf = (id: number) => shownItems.find((i) => i.id === id)?.assetTypeId ?? selected?.assetType ?? 0;
   const emotes = avatar.data?.emotes ?? [];
   /** Equip an emote straight into the selected slot (the app's Emotes tab behaviour). */
   const equipToSlot = async (id: number) => {
@@ -459,12 +581,18 @@ function Customize({
 
   return (
     <>
-      <div className="tabs sub">
-        {CUSTOMIZE_ORDER.map((ct) => (
-          <button key={ct} className={tab === ct ? "active" : ""} onClick={() => setTab(ct)}>
-            {CUSTOMIZE_LABELS[ct]()}
-          </button>
-        ))}
+      <div className="market-bar">
+        <div className="tabs sub">
+          {CUSTOMIZE_ORDER.map((ct) => (
+            <button key={ct} className={tab === ct ? "active" : ""} onClick={() => setTab(ct)}>
+              {CUSTOMIZE_LABELS[ct]()}
+            </button>
+          ))}
+        </div>
+        <label className="filter">
+          <Icon name="magnifying-glass" size={16} />
+          <input placeholder={t("Search your items")} value={filter} onChange={(e) => setFilter(e.target.value)} />
+        </label>
       </div>
       {tabSlots.length ? (
         <SlotBar
@@ -493,13 +621,13 @@ function Customize({
               );
             })}
             {[
-              { label: t("Eyelashes"), type: 76, filter: 4 },
-              { label: t("Eyebrows"), type: 77, filter: 5 },
+              { label: t("Eyelashes"), type: 77, filter: 4, icon: "eyelashes" as const },
+              { label: t("Eyebrows"), type: 76, filter: 5, icon: "eyebrows" as const },
             ].map((x) => {
               const id = wornOf([x.type]);
               return (
                 <button key={x.type} className="slot-tile" onClick={() => setMakeupFilter(x.filter)}>
-                  <span className="slot-art">{id ? <Thumb type="Asset" id={id} className="square" /> : <Icon name="plus-small" size={22} />}</span>
+                  <span className="slot-art">{id ? <Thumb type="Asset" id={id} className="square" /> : <Icon name={x.icon} size={30} />}</span>
                   <span className="slot-label">{x.label}</span>
                 </button>
               );
@@ -514,7 +642,7 @@ function Customize({
           <div className="pill-row">
             {MAKEUP_FILTERS.map((m, i) => (
               <button key={i} className={`pill ${makeupFilter === i ? "on" : ""}`} onClick={() => setMakeupFilter(i)}>
-                {m.label()}
+                <Icon name={m.icon} size={18} /> {m.label()}
               </button>
             ))}
           </div>
@@ -580,7 +708,7 @@ function Customize({
           <ErrorState error={fits.error} retry={() => fits.refetch()} />
         ) : fits.data?.length ? (
           <div className="item-grid">
-            {fits.data.map((o) => (
+            {fits.data.filter((o) => !wanted || o.name.toLowerCase().includes(wanted)).map((o) => (
               <button key={o.id} className="item" onClick={() => wear(o.id)} title={t("Wear this outfit")}>
                 <Thumb type="Outfit" id={o.id} className="square" />
                 <div className="item-name">{o.name}</div>
@@ -591,51 +719,72 @@ function Customize({
           <Empty icon="person-standing">{t("No saved outfits.")}</Empty>
         )
       ) : activeSlot?.panel === "build" ? (
-        <BuildPanel avatar={avatar.data} onSaved={() => void bodySaved()} onError={(e) => toast(t("Couldn't update avatar: {error}", { error: friendlyError(e) }), "error")} />
+        <BuildPanel avatar={avatar.data} onLive={(x) => onLive(x ? { scales: x } : null)} onSaved={() => void bodySaved()} onError={(e) => toast(t("Couldn't update avatar: {error}", { error: friendlyError(e) }), "error")} />
       ) : activeSlot?.panel === "skin" ? (
         <SkinPanel avatar={avatar.data} onSaved={() => void bodySaved()} onError={(e) => toast(t("Couldn't update avatar: {error}", { error: friendlyError(e) }), "error")} />
-      ) : items.isLoading ? (
+      ) : list.isLoading ? (
         <SkeletonGrid count={18} />
-      ) : items.error ? (
-        <ErrorState error={items.error} retry={() => items.refetch()} />
+      ) : list.error && !shownItems.length ? (
+        <ErrorState error={list.error} retry={() => list.refetch()} />
       ) : shownItems.length ? (
+        <>
         <div className="item-grid">
           {shownItems.map((it, i) => {
             const isSel = selected?.id === it.id;
             const isEmote = it.assetTypeId === EMOTE_TYPE;
+            const type = it.assetTypeId;
+            const isWorn = type === null ? it.parts.every((p) => worn.has(p.id)) : worn.has(it.id);
             return (
               <div
-                key={it.id}
-                className={`item card-in ${worn.has(it.id) ? "worn" : ""} ${isSel ? "selected" : ""}`}
+                key={it.key}
+                className={`item card-in ${isWorn ? "worn" : ""} ${isSel ? "selected" : ""}`}
                 style={{ animationDelay: `${Math.min(i, 24) * 18}ms` }}
               >
                 <div className="item-thumb-wrap">
                   <button
                     className="item-hit"
                     onClick={() => {
-                      // Wearables equip on tap like the app; emotes just highlight (equip from Details).
-                      onSelect({ id: it.id, itemType: "Asset", assetType: it.assetTypeId });
                       onDetails(false);
-                      if (!isEmote) toggle(it.id, it.assetTypeId);
+                      if (type === null) {
+                        onSelect(null);
+                        void toggleParts(it.parts, isWorn);
+                        return;
+                      }
+                      // Wearables equip on tap like the app; emotes just highlight (equip from Details).
+                      onSelect({ id: it.id, itemType: "Asset", assetType: type });
+                      if (!isEmote) toggle(it.id, type);
                       else if (emotes.find((x) => x.position === slot)?.assetId !== it.id) equipToSlot(it.id);
                     }}
-                    title={isEmote ? it.name : worn.has(it.id) ? t("Remove") : t("Wear")}
+                    title={isEmote ? it.name : isWorn ? t("Remove") : t("Wear")}
                   >
-                    <Thumb type="Asset" id={it.id} className="square" />
+                    <Thumb type={type === null ? "Outfit" : "Asset"} id={it.id} className="square" />
                   </button>
                   {isEmote && worn.has(it.id) ? <span className="emote-slot">{avatar.data?.emotes?.find((e) => e.assetId === it.id)?.position}</span> : null}
-                  <button className="item-details" onClick={() => {
-                    onSelect({ id: it.id, itemType: "Asset", assetType: it.assetTypeId });
-                    onDetails(true);
-                  }}>
-                    {t("Details")}
-                  </button>
+                  {type === null ? null : (
+                    <button
+                      className="item-details"
+                      onClick={() => {
+                        onSelect({ id: it.id, itemType: "Asset", assetType: type });
+                        onDetails(true);
+                      }}
+                    >
+                      {t("Details")}
+                    </button>
+                  )}
                 </div>
-                {isEmote ? <div className="item-name small">{it.name}</div> : null}
+                {isEmote || tab === "All" ? <div className="item-name small">{it.name}</div> : null}
               </div>
             );
           })}
         </div>
+        {tab === "All" && hasNextPage ? (
+          <button className="btn btn-secondary load-more" onClick={() => void fetchNextPage()} disabled={isFetchingNextPage}>
+            {isFetchingNextPage ? t("Loading...") : t("Load more")}
+          </button>
+        ) : null}
+        </>
+      ) : wanted ? (
+        <Empty icon="magnifying-glass">{isFetchingNextPage ? t("Loading...") : t("No items found.")}</Empty>
       ) : (
         <Empty icon="backpack">{t("Nothing here yet. Find some in the Marketplace.")}</Empty>
       )}
@@ -895,7 +1044,7 @@ function Marketplace({
                 setTrendingAll(false);
               }}
             >
-              {c.name === "All" ? "All" : c.name}
+              {c.name === "All" ? t("All") : c.name === "Avatars" ? t("Avatars") : c.name}
             </button>
           ))}
         </div>
@@ -910,7 +1059,7 @@ function Marketplace({
           <input placeholder={t("Search marketplace")} value={draft} onChange={(e) => setDraft(e.target.value)} />
         </form>
         <button className={`btn btn-secondary btn-small filter-btn ${filtersActive(filters) ? "on" : ""}`} onClick={() => setShowFilters((v) => !v)}>
-          <Icon name="three-sliders-horizontal" size={16} /> Filters
+          <Icon name="three-sliders-horizontal" size={16} /> {t("Filters")}
         </button>
       </div>
       {showFilters ? <MarketFilterPanel value={filters} onChange={setFilters} /> : null}
@@ -985,7 +1134,7 @@ function EditBioModal({ initial, onClose }: { initial: string; onClose: () => vo
     setBusy(true);
     try {
       await updateDescription(text);
-      toast("Profile updated.");
+      toast(t("Profile updated."));
       qc.invalidateQueries({ queryKey: ["user", me.id] });
       onClose();
     } catch (e) {
@@ -1049,7 +1198,7 @@ function ShareQr({ onBack, onCopy }: { onBack: () => void; onCopy: () => void })
         </div>
         <p className="muted small qr-note">{t("Let others scan your QR code to connect on Roblox.")}</p>
         <button className="btn btn-light btn-block" onClick={onCopy}>
-          <Icon name="chain-link" size={18} /> Copy Profile Link
+          <Icon name="chain-link" size={18} /> {t("Copy Profile Link")}
         </button>
       </div>
     </div>
@@ -1086,7 +1235,7 @@ function ProfilePanel() {
       await navigator.clipboard.writeText(`https://www.roblox.com/users/${me.id}/profile`);
       toast(t("Profile link copied."));
     } catch {
-      toast("Couldn't copy the link.", "error");
+      toast(t("Couldn't copy the link."), "error");
     }
   };
 
@@ -1107,7 +1256,7 @@ function ProfilePanel() {
         <button className="btn btn-primary" onClick={() => go({ name: "avatar", tab: "customize" })}>
           {t("Edit appearance")}
         </button>
-        <button className="btn btn-secondary" onClick={() => setEditing(true)}>
+        <button className="btn btn-secondary" onClick={() => (u?.description === null ? (toast(t("Couldn't check."), "error"), void info.refetch()) : setEditing(true))}>
           {t("Edit profile")}
         </button>
         <button className="icon-btn more-btn" onClick={() => setQr(true)} aria-label={t("Share QR code")} title={t("Share QR code")}>
@@ -1130,7 +1279,7 @@ function ProfilePanel() {
           <p className={`description ${bioOpen || !bioLong ? "" : "clamp"}`}>{u.description}</p>
           {bioLong ? (
             <button className="link more-toggle" onClick={() => setBioOpen((o) => !o)}>
-              {bioOpen ? "less" : "more"}
+              {bioOpen ? t("less") : t("more")}
             </button>
           ) : null}
         </div>
@@ -1153,7 +1302,7 @@ function ProfilePanel() {
           <TileRow games={games.data} />
         </section>
       ) : null}
-      {editing ? <EditBioModal initial={u?.description ?? ""} onClose={() => setEditing(false)} /> : null}
+      {editing && u && u.description !== null ? <EditBioModal initial={u.description} onClose={() => setEditing(false)} /> : null}
     </div>
   );
 }
@@ -1200,6 +1349,10 @@ export function Avatar({ tab = "customize" }: { tab?: "marketplace" | "customize
     }
   };
   const [version, setVersion] = useState(0);
+  const [shot, setShot] = useState<Shot>("body");
+  const [live, setLive] = useState<LiveLook>(null);
+  // Unsaved changes stay on the avatar until the saved version has loaded.
+  useEffect(() => setLive(null), [version]);
   // Roblox needs a moment to re-render the 3D model after a change.
   const onChanged = () => setTimeout(() => setVersion((v) => v + 1), 1800);
   // Switching tabs drops the selection (and any try-on).
@@ -1208,7 +1361,12 @@ export function Avatar({ tab = "customize" }: { tab?: "marketplace" | "customize
     setRig(null);
     setAsk(null);
     setDetails(false);
+    setLive(null);
+    if (tab !== "customize") setShot("body");
   }, [tab]);
+  useEffect(() => {
+    if (tab === "marketplace") setShot(selected?.itemType === "Asset" && selected.assetType != null ? shotFor([selected.assetType]) : "body");
+  }, [tab, selected?.id, selected?.itemType, selected?.assetType]);
   return (
     <div className="avatar-page">
       <div className="avatar-left">
@@ -1217,7 +1375,7 @@ export function Avatar({ tab = "customize" }: { tab?: "marketplace" | "customize
         ) : tab === "profile" ? (
           <ProfilePanel key="p" />
         ) : (
-          <Customize key="c" onSelect={setSelected} selected={selected} details={details} onDetails={setDetails} onChanged={onChanged} />
+          <Customize key="c" onSelect={setSelected} selected={selected} details={details} onDetails={setDetails} onChanged={onChanged} onLive={setLive} onShot={setShot} />
         )}
       </div>
       {ask ? (
@@ -1230,7 +1388,9 @@ export function Avatar({ tab = "customize" }: { tab?: "marketplace" | "customize
               </button>
             </div>
             <p className="muted">
-              Your avatar is R6, which can't {ask.assetType != null && ANIMATION_TYPES.has(ask.assetType) ? "play animations or emotes" : "show this item"}. Preview it on an R15 body, or switch your avatar to R15.
+              {ask.assetType != null && ANIMATION_TYPES.has(ask.assetType)
+                ? t("Your avatar is R6, which can't play animations or emotes. Preview it on an R15 body, or switch your avatar to R15.")
+                : t("Your avatar is R6, which can't show this item. Preview it on an R15 body, or switch your avatar to R15.")}
             </p>
             <div className="buy-actions r15-actions">
               <button className="btn btn-primary btn-block" onClick={previewAsR15} disabled={switching}>
@@ -1253,6 +1413,11 @@ export function Avatar({ tab = "customize" }: { tab?: "marketplace" | "customize
           tryOn={tab === "marketplace" ? selected : null}
           emoteId={tab === "customize" && selected?.assetType === EMOTE_TYPE ? selected.id : 0}
           rigType={rig}
+          shot={shot}
+          live={live}
+          onLive={setLive}
+          onShot={setShot}
+          onChanged={onChanged}
           onClearTryOn={() => {
             setSelected(null);
             setDetails(false);

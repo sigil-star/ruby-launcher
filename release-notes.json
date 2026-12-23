@@ -99,5 +99,15 @@
   ],
   "1.0.20": [
     "Simpler sign-in screen, with previews that change on their own"
+  ],
+  "1.0.21": [
+    "Roblox's big events, like Giftsplosion, get their own tab: countdowns, the games taking part, and the rewards you've collected. Ruby finds new events and their games by itself",
+    "Chat: scroll up in a conversation to see older messages",
+    "Bios show again, including your own in Edit profile, and private friends lists now say they're private instead of showing an error",
+    "Home shows Roblox's event banners, campaigns get their own tab, and there's a new Events tab with everything live or coming up",
+    "Adjust your avatar: move, rotate and resize accessories, drag your body shape, and reorder 3D clothing and makeup layers",
+    "New All tab with everything you own, plus search, undo and redo in Customize",
+    "The camera moves to whatever you're editing, and big collections no longer stop at 100 items",
+    "3D avatars show their real skin and clothing colors instead of a grey tint"
   ]
 }
