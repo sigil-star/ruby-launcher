@@ -121,5 +121,12 @@
     "A new Robux page: every transaction type, date ranges, a full summary and who each one was from",
     "Send Robux to a friend from the Robux page",
     "No more silence around the built-in death sounds"
+  ],
+  "1.0.24": [
+    "The chat list keeps loading as you scroll, and search covers older chats too",
+    "Chat details show your friend's name when Roblox is slow to answer",
+    "The current game on profiles is bigger and readable in light mode",
+    "Plugin pages and settings match the rest of Ruby",
+    "The Teal and Gold accent colors work"
   ]
 }

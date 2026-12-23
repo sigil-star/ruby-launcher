@@ -24,7 +24,7 @@ import { friendlyError } from "./People";
 import { fmtDate, t } from "../lib/i18n";
 import { shiftScroll } from "../lib/smoothScroll";
 
-type Names = Map<number, { name: string; displayName: string; hasVerifiedBadge?: boolean }>;
+type Names = Map<number, { name?: string; displayName: string; hasVerifiedBadge?: boolean }>;
 
 /**
  * Conversations render as soon as they arrive; display names fill in from a separate
@@ -42,17 +42,22 @@ function useThreads() {
   const [older, setOlder] = useState<Conversation[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loadingOlder, setLoadingOlder] = useState(false);
+  const [olderFails, setOlderFails] = useState(0);
+  const busy = useRef(false);
   const nextCursor = cursor ?? first.data?.nextCursor ?? "";
   const loadOlder = async () => {
-    if (loadingOlder || !nextCursor) return;
+    if (busy.current || !nextCursor) return;
+    busy.current = true;
     setLoadingOlder(true);
     try {
       const page = await chatThreads(nextCursor);
       setOlder((o) => [...o, ...page.conversations]);
       setCursor(page.nextCursor || "");
+      setOlderFails(0);
     } catch {
-      /* try again on the next scroll */
+      setOlderFails((n) => n + 1); // the list tries again, a little later each time
     } finally {
+      busy.current = false;
       setLoadingOlder(false);
     }
   };
@@ -69,12 +74,24 @@ function useThreads() {
     enabled: ids.length > 0,
     staleTime: 10 * 60_000,
     placeholderData: (prev) => prev,
+    // Roblox rate-limits this lookup, and then some or all names are missing: ask again soon
+    // (a few times only, as some accounts never resolve).
+    refetchInterval: (query) => {
+      const got = query.state.data;
+      return got && got.size < ids.length && query.state.dataUpdateCount < 6 ? 15_000 : false;
+    },
   });
-  const data = useMemo(
-    () => (threads.data ? { conversations: threads.data, names: (names.data ?? new Map()) as Names, me: me.id } : undefined),
-    [threads.data, names.data, me.id],
-  );
-  return { ...threads, data, loadOlder, hasOlder: !!nextCursor, loadingOlder };
+  const data = useMemo(() => {
+    if (!threads.data) return undefined;
+    const known: Names = new Map(names.data ?? []);
+    // Until a name arrives, a direct chat's title is the other person's display name.
+    for (const c of threads.data) {
+      const other = c.type === "direct" ? otherUser(c, me.id) : 0;
+      if (other && !known.has(other) && c.title && c.title !== "Conversation") known.set(other, { displayName: c.title });
+    }
+    return { conversations: threads.data, names: known, me: me.id };
+  }, [threads.data, names.data, me.id]);
+  return { ...threads, data, loadOlder, hasOlder: !!nextCursor, loadingOlder, olderFails };
 }
 
 function otherUser(c: Conversation, me: number) {
@@ -289,10 +306,10 @@ function Details({ c, names, onBack }: { c: Conversation; names: Names; onBack: 
                 <Headshot userId={pid} size={44} />
                 <span className="chat-member-text">
                   <b className="ellipsis">
-                    {u?.displayName ?? (isMe ? t("You") : t("User {id}", { id: pid }))} {u?.hasVerifiedBadge ? <Verified size={12} /> : null}
+                    {u?.displayName ?? (isMe ? me.displayName || t("You") : t("User {id}", { id: pid }))} {u?.hasVerifiedBadge ? <Verified size={12} /> : null}
                     {isMe ? <span className="chat-member-you">{t("You")}</span> : null}
                   </b>
-                  {u ? <span className="muted small ellipsis">@{u.name}</span> : null}
+                  {u?.name ? <span className="muted small ellipsis">@{u.name}</span> : null}
                 </span>
                 <Icon name="chevron-small-right" size={18} />
               </button>
@@ -511,7 +528,7 @@ function Thread({ c, names }: { c: Conversation; names: Names }) {
             <Headshot userId={other} size={40} />
             <div>
               <div className="person-name">{otherName?.displayName ?? title(c, names, me.id)}</div>
-              {otherName ? <div className="muted">@{otherName.name}</div> : null}
+              {otherName?.name ? <div className="muted">@{otherName.name}</div> : null}
             </div>
           </button>
         ) : (
@@ -563,7 +580,7 @@ function Thread({ c, names }: { c: Conversation; names: Names }) {
               <div className="first-convo">
                 <Headshot userId={other} size={56} />
                 <div className="first-convo-name">{otherName?.displayName ?? title(c, names, me.id)}</div>
-                {otherName ? <div className="muted">@{otherName.name}</div> : null}
+                {otherName?.name ? <div className="muted">@{otherName.name}</div> : null}
                 <p className="muted first-convo-note">
                   {t("Be careful when you chat. Don't share personal info or move to another chat app. You can block or report anyone from their profile.")}
                 </p>
@@ -743,6 +760,19 @@ export function Chat({ conversationId, withUserId }: { conversationId?: string; 
   const list = conversations.filter((c) => !filter || title(c, names, me.id).toLowerCase().includes(filter.toLowerCase()));
   const active = conversations.find((c) => c.id === conversationId);
 
+  // Pages can be short, so one may not fill the list (or match the search) and there would be
+  // nothing to scroll. Keep loading until there is, and after a failed page.
+  const listRef = useRef<HTMLDivElement>(null);
+  const nearEnd = (el: HTMLElement) => el.scrollTop + el.clientHeight > el.scrollHeight - 240;
+  useEffect(() => {
+    if (withUserId || !q.hasOlder || q.loadingOlder || q.olderFails > 5) return;
+    const timer = setTimeout(
+      () => listRef.current && nearEnd(listRef.current) && void q.loadOlder(),
+      q.olderFails ? Math.min(30_000, 2_000 * 2 ** q.olderFails) : 300,
+    );
+    return () => clearTimeout(timer);
+  }, [withUserId, q.hasOlder, q.loadingOlder, q.olderFails, conversations.length, filter]); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
     <div className="chat">
       <div className="chat-list">
@@ -763,9 +793,9 @@ export function Chat({ conversationId, withUserId }: { conversationId?: string; 
         ) : (
           <div
             className="convo-list"
+            ref={listRef}
             onScroll={(e) => {
-              const el = e.currentTarget;
-              if (!filter && el.scrollTop + el.clientHeight > el.scrollHeight - 240) void q.loadOlder();
+              if (!q.olderFails && nearEnd(e.currentTarget)) void q.loadOlder();
             }}
           >
             {!filter ? (
@@ -820,7 +850,7 @@ export function Chat({ conversationId, withUserId }: { conversationId?: string; 
                 </button>
               );
             })}
-            {!filter && q.hasOlder ? (
+            {q.hasOlder ? (
               <button className="convo-more muted small" disabled={q.loadingOlder} onClick={() => void q.loadOlder()}>
                 {q.loadingOlder ? <Spinner size={18} /> : t("Load older chats")}
               </button>

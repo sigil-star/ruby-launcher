@@ -974,8 +974,12 @@ export type Conversation = {
 /** `type` is "system" for Roblox notices (e.g. "You unlocked chat without filters"), which have no sender. */
 export type ChatMessage = { id: string; content: string; senderUserId: number; createdAt: string; repliesTo?: string | null; type?: string };
 
-export const chatThreads = (cursor = "") =>
-  call<{ conversations: Conversation[]; nextCursor: string }>("chatListThreads", cursor);
+export async function chatThreads(cursor = "") {
+  const page = await call<{ ok: boolean; error?: string; conversations: Conversation[]; nextCursor: string }>("chatListThreads", cursor);
+  // A failed page also has no cursor; without this it would pass for the end of the list.
+  if (!page.ok) throw new Error(page.error || "Couldn't load chats");
+  return page;
+}
 
 /** Newest first, about 20 at a time; `nextCursor` leads to older ones. */
 export const chatMessages = (conversationId: string, cursor = "") =>

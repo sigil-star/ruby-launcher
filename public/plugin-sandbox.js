@@ -170,6 +170,8 @@
     if (!def) throw new Error("this plugin no longer provides " + target.kind + " \"" + target.id + "\"");
     var root = document.createElement("div");
     root.id = "ruby-plugin-root";
+    // Rows in a settings section look like the ones in Ruby's own settings.
+    if (target.kind === "settings") root.className = "device-prefs";
     document.body.append(root);
     var r = def.mount(root);
     if (typeof r === "function") mountCleanup = r;

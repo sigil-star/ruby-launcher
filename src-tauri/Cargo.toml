@@ -1,6 +1,6 @@
 [package]
 name = "rubylauncher-tauri"
-version = "1.0.23"
+version = "1.0.24"
 description = "Ruby Launcher — Tauri desktop shell"
 authors = ["Ruby Launcher"]
 edition = "2021"

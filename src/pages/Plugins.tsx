@@ -41,7 +41,7 @@ export function PluginView({ pluginId, pageId }: { pluginId: string; pageId: str
 }
 
 /** One plugin settings section, mounted into a DOM container. */
-function SectionMount({ section }: { section: PluginSettings }) {
+function SectionMount({ section, heading = true }: { section: PluginSettings; heading?: boolean }) {
   const host = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = host.current;
@@ -64,7 +64,7 @@ function SectionMount({ section }: { section: PluginSettings }) {
   }, [section]);
   return (
     <div className="device-prefs plugin-settings-section">
-      <h2 className="prefs-heading">{section.title}</h2>
+      {heading ? <h2 className="prefs-heading">{section.title}</h2> : null}
       <div className="plugin-host" ref={host} />
     </div>
   );
@@ -351,7 +351,7 @@ export function Plugins() {
             {allSettings
               .filter((x) => x.pluginId === settingsFor.id)
               .map((sec) => (
-                <SectionMount key={`${sec.pluginId}:${sec.id}`} section={sec} />
+                <SectionMount key={`${sec.pluginId}:${sec.id}`} section={sec} heading={sec.title !== settingsFor.name} />
               ))}
           </div>
         </div>

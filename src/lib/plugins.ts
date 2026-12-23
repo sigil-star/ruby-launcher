@@ -103,8 +103,10 @@ function storageSnapshot(id: string): Record<string, string> {
 /** Ruby's look, so plugin pages and settings match the app. */
 function themeSnapshot() {
   const links = [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')]
-    .map((l) => l.getAttribute("href") ?? "")
-    .filter((h) => /^\/[^/]/.test(h));
+    // The built page links them as "./assets/…"; the sandbox only takes paths from the root.
+    .map((l) => new URL(l.href, location.href))
+    .filter((u) => u.origin === location.origin)
+    .map((u) => u.pathname + u.search);
   const inline = [...document.querySelectorAll<HTMLStyleElement>("style:not([data-plugin])")].map((s) => s.textContent ?? "");
   return { links, inline, rootClass: document.documentElement.className, rootStyle: document.documentElement.getAttribute("style") ?? "" };
 }
@@ -242,8 +244,11 @@ function reloadBg(pluginId: string) {
   const r = running.get(pluginId);
   if (!r) return;
   const info = r.info;
+  // Its old styles stay until the new instance has added its own, so the look doesn't flicker.
+  const old = [...r.styles.values()];
+  r.styles.clear();
   stopPlugin(pluginId, true);
-  void startPlugin(info);
+  void startPlugin(info).finally(() => old.forEach((s) => s.remove()));
 }
 
 function frameFor(source: MessageEventSource | null): Frame | undefined {

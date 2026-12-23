@@ -306,7 +306,7 @@ export function Profile({ userId }: { userId: number }) {
             <Thumb type="GameIcon" id={p!.universeId ?? undefined} className="square" />
             <div>
               <div className="presence-card-name">{p!.lastLocation || t("In experience")}</div>
-              <div className="muted small">{t("In experience")}</div>
+              <div className="presence-card-status">{t("In experience")}</div>
             </div>
           </button>
         ) : null}
