@@ -1550,5 +1550,8 @@
   "{d}d {h}h": "{d}g {h}sa",
   "{title} is live now": "{title} şu anda yayında",
   "{title} in {time}": "{title}: {time} kaldı",
-  "This friends list is private.": "Bu arkadaş listesi gizli."
+  "This friends list is private.": "Bu arkadaş listesi gizli.",
+  "Mature": "Yetişkin",
+  "Mature pictures can be suggestive or inappropriate. Show them?": "Yetişkin resimleri müstehcen veya uygunsuz olabilir. Gösterilsin mi?",
+  "Continue ({n})": "Devam et ({n})"
 }

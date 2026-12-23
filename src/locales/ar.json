@@ -1550,5 +1550,8 @@
   "{d}d {h}h": "{d}ي {h}س",
   "{title} is live now": "{title} مباشر الآن",
   "{title} in {time}": "{title} بعد {time}",
-  "This friends list is private.": "قائمة الأصدقاء هذه خاصة."
+  "This friends list is private.": "قائمة الأصدقاء هذه خاصة.",
+  "Mature": "للبالغين",
+  "Mature pictures can be suggestive or inappropriate. Show them?": "قد تكون صور البالغين موحية أو غير لائقة. هل تريد عرضها؟",
+  "Continue ({n})": "متابعة ({n})"
 }

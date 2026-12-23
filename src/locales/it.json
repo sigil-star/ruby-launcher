@@ -1550,5 +1550,8 @@
   "{d}d {h}h": "{d} g {h} h",
   "{title} is live now": "{title} è in corso",
   "{title} in {time}": "{title} tra {time}",
-  "This friends list is private.": "Questo elenco di amici è privato."
+  "This friends list is private.": "Questo elenco di amici è privato.",
+  "Mature": "Per adulti",
+  "Mature pictures can be suggestive or inappropriate. Show them?": "Le immagini per adulti possono essere allusive o inappropriate. Mostrarle?",
+  "Continue ({n})": "Continua ({n})"
 }

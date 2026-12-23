@@ -1550,5 +1550,8 @@
   "{d}d {h}h": "{d}日{h}時間",
   "{title} is live now": "{title}が開催中",
   "{title} in {time}": "{title}まであと{time}",
-  "This friends list is private.": "このフレンドリストは非公開です。"
+  "This friends list is private.": "このフレンドリストは非公開です。",
+  "Mature": "成人向け",
+  "Mature pictures can be suggestive or inappropriate. Show them?": "成人向けの画像には、性的な示唆や不適切な内容が含まれることがあります。表示しますか？",
+  "Continue ({n})": "続ける ({n})"
 }

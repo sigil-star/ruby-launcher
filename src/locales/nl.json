@@ -1550,5 +1550,8 @@
   "{d}d {h}h": "{d}d {h}u",
   "{title} is live now": "{title} is nu bezig",
   "{title} in {time}": "{title} over {time}",
-  "This friends list is private.": "Deze vriendenlijst is privé."
+  "This friends list is private.": "Deze vriendenlijst is privé.",
+  "Mature": "Voor volwassenen",
+  "Mature pictures can be suggestive or inappropriate. Show them?": "Afbeeldingen voor volwassenen kunnen suggestief of ongepast zijn. Weergeven?",
+  "Continue ({n})": "Doorgaan ({n})"
 }

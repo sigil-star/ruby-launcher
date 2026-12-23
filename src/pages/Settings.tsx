@@ -345,7 +345,6 @@ export function RubyPrefsSections({ part }: { part: "look" | "general" }) {
         <div className="setting-row">
           <div>
             <div className="setting-label">{t("Mode")}</div>
-            <div className="muted small">{t("Only changes Ruby on this PC. Match Windows follows your Windows light or dark setting.")}</div>
           </div>
           <Select
             value={pref("mode")}
@@ -361,7 +360,6 @@ export function RubyPrefsSections({ part }: { part: "look" | "general" }) {
         <div className="setting-row">
           <div>
             <div className="setting-label">{t("Accent color")}</div>
-            <div className="muted small">{t("Buttons, highlights and selected tabs. The last one is any color you like.")}</div>
           </div>
           <div className="accent-swatches" role="radiogroup" aria-label={t("Accent color")}>
             {ACCENTS.map((a) => (
@@ -393,7 +391,6 @@ export function RubyPrefsSections({ part }: { part: "look" | "general" }) {
         <div className="setting-block">
           <div>
             <div className="setting-label">{t("Background")}</div>
-            <div className="muted small">{t("A picture, GIF or video behind Ruby. It's tinted with your mode and accent so text stays readable.")}</div>
           </div>
           <div className="bg-grid" role="radiogroup" aria-label={t("Background")}>
             <button role="radio" aria-checked={bg === "none"} className={`bg-tile bg-none ${bg === "none" ? "on" : ""}`} onClick={() => setPref("bg", "none")}>
@@ -446,7 +443,6 @@ export function RubyPrefsSections({ part }: { part: "look" | "general" }) {
               >
                 {t("Remove it")}
               </button>
-              <span className="muted small">{t("PNG, JPG, WebP, GIF, MP4 or WebM, up to 40 MB. It stays on this PC.")}</span>
               <CreditLine />
             </div>
           ) : null}
@@ -460,21 +456,18 @@ export function RubyPrefsSections({ part }: { part: "look" | "general" }) {
             <div className="setting-row">
               <div>
                 <div className="setting-label">{t("Dim")}</div>
-                <div className="muted small">{t("How much the background fades into Ruby's colors.")}</div>
               </div>
               <RangePref k="bgDim" min={30} max={95} step={1} low={t("Vivid")} high={t("Subtle")} />
             </div>
             <div className="setting-row">
               <div>
                 <div className="setting-label">{t("Blur")}</div>
-                <div className="muted small">{t("Softens busy pictures.")}</div>
               </div>
               <RangePref k="bgBlur" min={0} max={30} step={1} low={t("Sharp")} high={t("Soft")} />
             </div>
             <label className="setting-row">
               <div>
                 <div className="setting-label">{t("Animate background")}</div>
-                <div className="muted small">{t("Play GIFs and videos. They always pause while Ruby is minimized.")}</div>
               </div>
               <Toggle checked={pref("bgAnimate") === "1"} onChange={(v) => setPref("bgAnimate", v ? "1" : "0")} />
             </label>
@@ -483,7 +476,6 @@ export function RubyPrefsSections({ part }: { part: "look" | "general" }) {
         <div className="setting-block">
           <div>
             <div className="setting-label">{t("Font")}</div>
-            <div className="muted small">{t("Builder Sans is the Roblox font, read from your Roblox install. The others come with Ruby.")}</div>
           </div>
           <div className="font-grid" role="radiogroup" aria-label={t("Font")}>
             {FONTS.map((x) => (
@@ -497,7 +489,6 @@ export function RubyPrefsSections({ part }: { part: "look" | "general" }) {
         <div className="setting-row">
           <div>
             <div className="setting-label">{t("Corners")}</div>
-            <div className="muted small">{t("How round buttons, cards and panels are.")}</div>
           </div>
           <div className="segmented small">
             {CORNERS.map((x) => (
@@ -510,7 +501,6 @@ export function RubyPrefsSections({ part }: { part: "look" | "general" }) {
         <div className="setting-row">
           <div>
             <div className="setting-label">{t("Game tile size")}</div>
-            <div className="muted small">{t("How big games and items are in grids. Smaller fits more on screen.")}</div>
           </div>
           <div className="segmented small">
             {(["small", "medium", "large"] as const).map((x) => (
@@ -523,21 +513,18 @@ export function RubyPrefsSections({ part }: { part: "look" | "general" }) {
         <label className="setting-row">
           <div>
             <div className="setting-label">{t("Sidebar labels")}</div>
-            <div className="muted small">{t("Show the names under the icons on the left.")}</div>
           </div>
           <Toggle checked={pref("railLabels") === "1"} onChange={(v) => setPref("railLabels", v ? "1" : "0")} />
         </label>
         <label className="setting-row">
           <div>
             <div className="setting-label">{t("Tint the sidebar")}</div>
-            <div className="muted small">{t("Give the sidebar a wash of your accent color.")}</div>
           </div>
           <Toggle checked={pref("railTint") === "1"} onChange={(v) => setPref("railTint", v ? "1" : "0")} />
         </label>
         <div className="setting-row">
           <div>
             <div className="setting-label">{t("Open Ruby on")}</div>
-            <div className="muted small">{t("The page you land on when Ruby starts.")}</div>
           </div>
           <Select
             value={pref("startPage")}
@@ -554,7 +541,6 @@ export function RubyPrefsSections({ part }: { part: "look" | "general" }) {
         <div className="setting-row">
           <div>
             <div className="setting-label">{t("Layout")}</div>
-            <div className="muted small">{t("Compact uses less space around pages, good for smaller windows.")}</div>
           </div>
           <Select
             value={pref("density")}

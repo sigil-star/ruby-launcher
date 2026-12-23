@@ -59,7 +59,7 @@ pub async fn dispatch(
         "moveEmbed" => windows::embed::move_embed(&app, args.get(0).and_then(|v| v.as_f64()).unwrap_or(0.0), args.get(1).and_then(|v| v.as_f64()).unwrap_or(0.0), args.get(2).and_then(|v| v.as_f64()).unwrap_or(0.0), args.get(3).and_then(|v| v.as_f64()).unwrap_or(0.0)),
         "closeEmbed" => windows::embed::close_embed(&app),
         "checkUpdate" => Ok(crate::updates::check(&app.package_info().version.to_string()).await),
-        "wallpaperPictures" => crate::wallpapers::search_pictures(arg_str(&args, 0).unwrap_or(""), arg(&args, 1).and_then(|v| v.as_u64()).unwrap_or(1)).await,
+        "wallpaperPictures" => crate::wallpapers::search_pictures(arg_str(&args, 0).unwrap_or(""), arg(&args, 1).and_then(|v| v.as_u64()).unwrap_or(1), arg(&args, 2).and_then(|v| v.as_bool()).unwrap_or(false)).await,
         "wallpaperVideos" => crate::wallpapers::search_videos(arg_str(&args, 0).unwrap_or(""), arg(&args, 1).and_then(|v| v.as_u64()).unwrap_or(1)).await,
         "wallpaperCredit" => crate::wallpapers::picture_credit(arg_str(&args, 0).unwrap_or("")).await,
         "wallpaperThumb" => crate::wallpapers::thumb(arg_str(&args, 0).unwrap_or("")).await,

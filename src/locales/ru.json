@@ -1550,5 +1550,8 @@
   "{d}d {h}h": "{d} д {h} ч",
   "{title} is live now": "{title}: уже идёт",
   "{title} in {time}": "{title}: через {time}",
-  "This friends list is private.": "Этот список друзей закрыт."
+  "This friends list is private.": "Этот список друзей закрыт.",
+  "Mature": "Для взрослых",
+  "Mature pictures can be suggestive or inappropriate. Show them?": "Изображения для взрослых могут быть откровенными или неуместными. Показать их?",
+  "Continue ({n})": "Продолжить ({n})"
 }

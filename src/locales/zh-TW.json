@@ -1550,5 +1550,8 @@
   "{d}d {h}h": "{d}天{h}小時",
   "{title} is live now": "{title}正在進行",
   "{title} in {time}": "{title}：{time}後開始",
-  "This friends list is private.": "此好友名單未公開。"
+  "This friends list is private.": "此好友名單未公開。",
+  "Mature": "成人內容",
+  "Mature pictures can be suggestive or inappropriate. Show them?": "成人圖片可能帶有性暗示或不適宜的內容。要顯示嗎？",
+  "Continue ({n})": "繼續 ({n})"
 }

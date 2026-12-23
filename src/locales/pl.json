@@ -1550,5 +1550,8 @@
   "{d}d {h}h": "{d} d {h} godz.",
   "{title} is live now": "{title} trwa teraz",
   "{title} in {time}": "{title} za {time}",
-  "This friends list is private.": "Ta lista znajomych jest prywatna."
+  "This friends list is private.": "Ta lista znajomych jest prywatna.",
+  "Mature": "Dla dorosłych",
+  "Mature pictures can be suggestive or inappropriate. Show them?": "Obrazy dla dorosłych mogą być sugestywne lub nieodpowiednie. Pokazać je?",
+  "Continue ({n})": "Kontynuuj ({n})"
 }

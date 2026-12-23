@@ -1,6 +1,6 @@
 //! Wallpaper search for Ruby's background picker.
 //!
-//! Pictures come from Wallhaven's public API (safe-for-work only), live wallpapers from
+//! Pictures come from Wallhaven's public API (safe for work unless an adult turns mature pictures on), live wallpapers from
 //! MoeWalls. Nothing about you is sent: only the search words. A picked wallpaper is downloaded
 //! once (from those sites' own file hosts only) and handed to the page, which keeps it on this
 //! PC with its credit.
@@ -34,13 +34,16 @@ async fn get_json(url: reqwest::Url) -> Result<Value, String> {
     r.error_for_status().map_err(|e| e.to_string())?.json().await.map_err(|e| e.to_string())
 }
 
-/// Wallhaven pictures (general and anime, safe for work).
-pub async fn search_pictures(query: &str, page: u64) -> Result<Value, String> {
+/// Wallhaven pictures (general and anime). `mature` adds its suggestive tier; explicit pictures are
+/// never asked for, and tags that sexualize minors are always kept out of it.
+pub async fn search_pictures(query: &str, page: u64, mature: bool) -> Result<Value, String> {
+    let words: String = query.chars().take(100).collect();
+    let words = if mature { format!("{} -loli -shota", words.trim()) } else { words };
     let mut url = reqwest::Url::parse("https://wallhaven.cc/api/v1/search").unwrap();
     url.query_pairs_mut()
-        .append_pair("q", query.chars().take(100).collect::<String>().as_str())
+        .append_pair("q", words.trim())
         .append_pair("categories", "110")
-        .append_pair("purity", "100")
+        .append_pair("purity", if mature { "110" } else { "100" })
         .append_pair("sorting", if query.trim().is_empty() { "toplist" } else { "relevance" })
         .append_pair("atleast", "1280x720")
         .append_pair("page", &page.clamp(1, 100).to_string());

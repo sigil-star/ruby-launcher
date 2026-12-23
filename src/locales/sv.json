@@ -1550,5 +1550,8 @@
   "{d}d {h}h": "{d} d {h} h",
   "{title} is live now": "{title} pågår nu",
   "{title} in {time}": "{title} om {time}",
-  "This friends list is private.": "Den här vänlistan är privat."
+  "This friends list is private.": "Den här vänlistan är privat.",
+  "Mature": "Vuxeninnehåll",
+  "Mature pictures can be suggestive or inappropriate. Show them?": "Vuxenbilder kan vara utmanande eller olämpliga. Vill du visa dem?",
+  "Continue ({n})": "Fortsätt ({n})"
 }

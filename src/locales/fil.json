@@ -1550,5 +1550,8 @@
   "{d}d {h}h": "{d}d {h}h",
   "{title} is live now": "Live na ang {title}",
   "{title} in {time}": "{title} sa loob ng {time}",
-  "This friends list is private.": "Private ang listahan ng mga kaibigan na ito."
+  "This friends list is private.": "Private ang listahan ng mga kaibigan na ito.",
+  "Mature": "Pang-adulto",
+  "Mature pictures can be suggestive or inappropriate. Show them?": "Maaaring mapang-akit o hindi angkop ang mga larawang pang-adulto. Ipakita?",
+  "Continue ({n})": "Magpatuloy ({n})"
 }

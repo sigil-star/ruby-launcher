@@ -1550,5 +1550,8 @@
   "{d}d {h}h": "{d} วัน {h} ชม.",
   "{title} is live now": "{title} กำลังจัดอยู่",
   "{title} in {time}": "{title} ในอีก {time}",
-  "This friends list is private.": "รายชื่อเพื่อนนี้เป็นส่วนตัว"
+  "This friends list is private.": "รายชื่อเพื่อนนี้เป็นส่วนตัว",
+  "Mature": "สำหรับผู้ใหญ่",
+  "Mature pictures can be suggestive or inappropriate. Show them?": "รูปภาพสำหรับผู้ใหญ่อาจสื่อไปในทางเพศหรือไม่เหมาะสม ต้องการแสดงไหม",
+  "Continue ({n})": "ดำเนินการต่อ ({n})"
 }

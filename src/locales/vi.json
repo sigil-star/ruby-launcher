@@ -1550,5 +1550,8 @@
   "{d}d {h}h": "{d} ngày {h} giờ",
   "{title} is live now": "{title} đang diễn ra",
   "{title} in {time}": "{title} sau {time}",
-  "This friends list is private.": "Danh sách bạn bè này ở chế độ riêng tư."
+  "This friends list is private.": "Danh sách bạn bè này ở chế độ riêng tư.",
+  "Mature": "Người lớn",
+  "Mature pictures can be suggestive or inappropriate. Show them?": "Hình ảnh người lớn có thể gợi cảm hoặc không phù hợp. Hiển thị chúng?",
+  "Continue ({n})": "Tiếp tục ({n})"
 }

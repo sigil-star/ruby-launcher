@@ -1550,5 +1550,8 @@
   "{d}d {h}h": "{d} д {h} год",
   "{title} is live now": "{title}: уже триває",
   "{title} in {time}": "{title}: через {time}",
-  "This friends list is private.": "Цей список друзів приватний."
+  "This friends list is private.": "Цей список друзів приватний.",
+  "Mature": "Для дорослих",
+  "Mature pictures can be suggestive or inappropriate. Show them?": "Зображення для дорослих можуть бути відвертими або недоречними. Показати їх?",
+  "Continue ({n})": "Продовжити ({n})"
 }

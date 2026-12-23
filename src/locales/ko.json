@@ -1550,5 +1550,8 @@
   "{d}d {h}h": "{d}일 {h}시간",
   "{title} is live now": "{title} 진행 중",
   "{title} in {time}": "{title}까지 {time}",
-  "This friends list is private.": "비공개 친구 목록이에요."
+  "This friends list is private.": "비공개 친구 목록이에요.",
+  "Mature": "성인용",
+  "Mature pictures can be suggestive or inappropriate. Show them?": "성인용 사진은 선정적이거나 부적절할 수 있어요. 표시할까요?",
+  "Continue ({n})": "계속 ({n})"
 }

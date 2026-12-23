@@ -109,5 +109,10 @@
     "New All tab with everything you own, plus search, undo and redo in Customize",
     "The camera moves to whatever you're editing, and big collections no longer stop at 100 items",
     "3D avatars show their real skin and clothing colors instead of a grey tint"
+  ],
+  "1.0.22": [
+    "Background gallery: stops loading more pages by itself, and wallpapers no longer overlap or vanish when a page fails",
+    "Mature pictures can be turned on in the gallery (18+ accounts, off by default)",
+    "Less clutter in Look settings"
   ]
 }

@@ -1550,5 +1550,8 @@
   "{d}d {h}h": "{d}h {h}j",
   "{title} is live now": "{title} sedang berlangsung",
   "{title} in {time}": "{title} dalam {time}",
-  "This friends list is private.": "Daftar teman ini privat."
+  "This friends list is private.": "Daftar teman ini privat.",
+  "Mature": "Dewasa",
+  "Mature pictures can be suggestive or inappropriate. Show them?": "Gambar dewasa bisa bersifat sugestif atau tidak pantas. Tampilkan?",
+  "Continue ({n})": "Lanjutkan ({n})"
 }
