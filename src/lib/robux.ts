@@ -73,7 +73,9 @@ export async function robuxPage(): Promise<RobuxPage> {
   // Every bonus on offer (Roblox often runs several at once), with each game's universe for art.
   const metas = (sections.find((s) => s.personalizedBonus)?.personalizedBonus?.bonuses ?? [])
     .map((b) => b.gamePassMetadata)
-    .filter((m): m is RawBonusMeta => !!m?.gamePassDisplayName);
+    .filter((m): m is RawBonusMeta => !!m?.gamePassDisplayName)
+    // Roblox lists the bonus once per package, so the same item comes back several times.
+    .filter((m, i, all) => all.findIndex((o) => o.rootPlaceId === m.rootPlaceId && o.gamePassDisplayName === m.gamePassDisplayName) === i);
   const bonusItems: BonusItem[] = await Promise.all(
     metas.map(async (m) => {
       const rootPlaceId = Number(m.rootPlaceId ?? 0);
@@ -93,23 +95,41 @@ export async function robuxPage(): Promise<RobuxPage> {
   };
 }
 
-export type RobuxTotals = {
-  salesTotal: number;
-  purchasesTotal: number;
-  groupPayoutsTotal: number;
-  currencyPurchasesTotal: number;
-  premiumStipendsTotal: number;
-  premiumPayoutsTotal: number;
-  affiliateSalesTotal: number;
-  tradeSystemEarningsTotal: number;
-  tradeSystemCostsTotal: number;
-  developerExchangeTotal: number;
-  pendingRobuxTotal: number;
-  incomingRobuxTotal: number;
-  outgoingRobuxTotal: number;
-};
+/** Everything Roblox adds up for the summary. Money going out is negative. */
+export type RobuxTotals = Record<string, number> & { incomingRobuxTotal: number; outgoingRobuxTotal: number; pendingRobuxTotal: number };
 
 export type TimeFrame = "Day" | "Week" | "Month" | "Year";
 
 export const robuxTotals = (userId: number, timeFrame: TimeFrame) =>
   rbx<RobuxTotals>(`https://economy.roblox.com/v2/users/${userId}/transaction-totals?timeFrame=${timeFrame}&transactionType=summary`);
+
+/** Which kinds of transactions this account has ("HasSale": true…), like the dropdown on roblox.com. */
+export const transactionTypes = (userId: number) => rbx<Record<string, boolean>>(`https://economy.roblox.com/v2/users/${userId}/transaction-types`);
+
+export type Transaction = {
+  id?: number;
+  idHash?: string;
+  created: string;
+  isPending?: boolean;
+  agent?: { id: number; type: string; name: string };
+  details?: {
+    id?: number;
+    name?: string;
+    type?: string;
+    imageAssetId?: number;
+    place?: { name?: string; placeId?: number; universeId?: number };
+    /** Robux transfers: the other person. */
+    counterPartyName?: string;
+    senderTargetId?: string;
+    receiverTargetId?: string;
+    transferRole?: string;
+  } | null;
+  currency: { amount: number; type: string };
+};
+
+export type TransactionPage = { data: Transaction[]; nextPageCursor: string | null };
+
+export const transactionPage = (userId: number, type: string, cursor?: string) =>
+  rbx<TransactionPage>(
+    `https://economy.roblox.com/v2/users/${userId}/transactions?limit=100&transactionType=${type}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`,
+  ).then((r) => ({ data: r.data ?? [], nextPageCursor: r.nextPageCursor || null }));

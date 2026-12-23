@@ -114,5 +114,12 @@
     "Background gallery: stops loading more pages by itself, and wallpapers no longer overlap or vanish when a page fails",
     "Mature pictures can be turned on in the gallery (18+ accounts, off by default)",
     "Less clutter in Look settings"
+  ],
+  "1.0.23": [
+    "3D clothing fits properly on avatar previews and bends with the body",
+    "Newer avatar items that were invisible in previews now show up",
+    "A new Robux page: every transaction type, date ranges, a full summary and who each one was from",
+    "Send Robux to a friend from the Robux page",
+    "No more silence around the built-in death sounds"
   ]
 }

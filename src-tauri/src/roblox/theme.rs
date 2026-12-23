@@ -726,7 +726,8 @@ pub fn apply_to_version(state: &AppState, version_dir: &Path, s: &ThemeSettings)
         "ff": s.force_field,
         "surf": s.surface,
         "sky": s.skybox,
-        "oof": [json!(s.death_sound), json!(death_sound_stamp(state))],
+        // The built-in sound's size is part of this, so a re-cut sound reaches people who already picked it.
+        "oof": [json!(s.death_sound), json!(death_sound_stamp(state)), json!(built_in_sound(s).map(|b| b.len()))],
         "font": [json!(s.custom_font), json!(font_stamp), json!(s.font_preset)],
         "cursor": [json!(builtin_cursor), json!(s.cursor_color), json!(s.shift_lock)],
         "user": [json!(s.extra_mods), json!(s.cursor), json!(s.emote_wheel), json!(pack_stamp)],
@@ -921,11 +922,15 @@ fn death_sound_stamp(state: &AppState) -> u64 {
     std::fs::metadata(death_sound_file(state)).and_then(|m| m.modified()).ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_secs()).unwrap_or(0)
 }
 
+fn built_in_sound(s: &ThemeSettings) -> Option<&'static [u8]> {
+    let id = s.death_sound.as_deref()?;
+    DEATH_SOUNDS.iter().find(|(i, _, _)| *i == id).map(|(_, _, b)| *b)
+}
+
 fn death_sound(state: &AppState, b: &Backups, s: &ThemeSettings) -> usize {
     let bytes = match s.death_sound.as_deref() {
         Some("custom") => std::fs::read(death_sound_file(state)).ok(),
-        Some(id) => DEATH_SOUNDS.iter().find(|(i, _, _)| *i == id).map(|(_, _, b)| b.to_vec()),
-        None => None,
+        _ => built_in_sound(s).map(|b| b.to_vec()),
     };
     // Roblox has played the death sound from both files over the years (ouch.ogg, and oof.ogg
     // since the classic oof came back), so the chosen sound goes in both.

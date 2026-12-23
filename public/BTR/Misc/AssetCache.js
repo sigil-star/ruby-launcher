@@ -160,6 +160,26 @@ const AssetCache = (() => {
 		return ""
 	}
 	
+	/**
+	 * Newer uploads store files as MeshContent, TextureContent, ColorMapContent... instead of MeshId, TextureId, ColorMap.
+	 * Fill in the names the rest of the code reads. Values that are already there win.
+	 */
+	function fillContentNames(instances) {
+		for(const inst of instances ?? []) {
+			for(const [name, { value }] of Object.entries(inst.Properties)) {
+				if(!name.endsWith("Content")) { continue }
+				const uri = typeof value === "string" ? value : value?.SourceType === 1 ? value.Uri : null
+				if(!uri) { continue }
+				const base = name.slice(0, -"Content".length)
+				for(const alias of [base, base + "Id"]) {
+					if(!inst[alias]) { inst.setProperty(alias, uri, "string") }
+				}
+			}
+			fillContentNames(inst.Children)
+		}
+		return instances
+	}
+	
 	return {
 		resolveAsset: (strict, request, params) => {
 			if(typeof strict !== "boolean") {
@@ -329,10 +349,10 @@ const AssetCache = (() => {
 			if(assetRequest.params?.async) {
 				return RBXModelParser.parse(
 					buffer, { async: true, onProgress: assetRequest.params?.onProgress }
-				).promise.then(parser => parser.result)
+				).promise.then(parser => fillContentNames(parser.result))
 			}
 			
-			return RBXModelParser.parse(buffer).result
+			return fillContentNames(RBXModelParser.parse(buffer).result)
 		}),
 		loadMesh: createMethod(async (buffer, assetRequest) => {
 			await loadOptionalFeature("parser")

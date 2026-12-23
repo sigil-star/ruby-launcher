@@ -20,7 +20,7 @@ export type IconName =
   | "arrows-small-directional" | "cube-arrow-rotate-right" | "square-dual-arrows-to-corner" | "calendar-star"
   | "person-running" | "person-jumping" | "person-falling" | "person-climbing" | "person-swimming" | "person-walking" | "person-dancing" | "person-teleport"
   | "sword" | "belt" | "butterfly-wings" | "necklace" | "eyelashes" | "eyebrows" | "eye-with-eyeliner" | "lips" | "frame-face" | "frame-person-torso"
-  | "head-female" | "head-blush" | "shoe-left" | "jacket" | "tshirt" | "compact-makeup-brush" | "two-makeup-brushes" | "arrow-small-up" | "eye";
+  | "head-female" | "head-blush" | "shoe-left" | "jacket" | "tshirt" | "compact-makeup-brush" | "two-makeup-brushes" | "arrow-small-up" | "eye" | "arrow-small-right" | "gift-card";
 
 const INLINE: Partial<Record<IconName, ReactNode>> = {
   puzzle: (

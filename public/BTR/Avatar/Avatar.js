@@ -148,6 +148,7 @@ const RBXAvatar = (() => {
 
 	function applyLayeredHeadFollowFallback(acc, headDeltaWorld, headAnchorWorld = null, objectScale = null) {
 		if(!shouldApplyLayeredHeadFollowFallback(acc)) { return }
+		if(acc.obj?.rbxBones) { return } // its own weights already make it follow the head
 		const obj = acc?.obj
 		const geom = obj?.geometry
 		const positionAttr = geom?.getAttribute?.("position")
@@ -639,6 +640,89 @@ const RBXAvatar = (() => {
 		obj.visible = true
 	}
 	
+	/**
+	 * Which joints move each vertex of a fitted item, taken from the item's own weights.
+	 * mapping: fitted vertex -> original vertex. Returns null if the item has no weights on real joints.
+	 */
+	function getAuthoredSkin(mesh, joints, mapping, vertexCount) {
+		if(!mesh.bones || !mesh.skinIndices || !mesh.skinWeights) { return null }
+		const known = mesh.bones.map(x => !!joints[x.name])
+		const skinIndices = new Uint16Array(vertexCount * 4)
+		const skinWeights = new Float32Array(vertexCount * 4)
+		let onJoints = 0
+
+		for(let i = 0; i < vertexCount; i++) {
+			const from = (mapping ? mapping[i] : i) * 4
+			let used = 0
+			for(let j = 0; j < 4; j++) {
+				const weight = mesh.skinWeights[from + j] ?? 0
+				if(!(weight > 0)) { continue }
+				skinIndices[i * 4 + j] = mesh.skinIndices[from + j]
+				skinWeights[i * 4 + j] = weight
+				if(known[mesh.skinIndices[from + j]]) { used += weight }
+			}
+			if(used > 0) { onJoints += 1 }
+		}
+
+		if(onJoints < vertexCount * 0.9) { return null }
+		return { bones: mesh.bones, skinIndices, skinWeights }
+	}
+
+	/** For items without usable weights: follow the closest bits of the body. Everything is in the pose the item was fitted in. */
+	function getNearestBodySkin(parts, joints, worldVertices) {
+		const names = Object.keys(joints)
+		const indexOf = new Map(names.map((name, i) => [name, i]))
+		const points = []
+		const owners = []
+		const point = new THREE.Vector3()
+
+		for(const part of Object.values(parts)) {
+			const position = part.isMesh && part.geometry?.getAttribute("position")
+			if(!position || !indexOf.has(part.name)) { continue }
+			const step = Math.max(1, Math.floor(position.count / 200))
+			for(let i = 0; i < position.count; i += step) {
+				point.fromBufferAttribute(position, i)
+				point.set(point.x * part.rbxScale[0], point.y * part.rbxScale[1], point.z * part.rbxScale[2]).applyMatrix4(part.layeredMatrix)
+				points.push(point.x, point.y, point.z)
+				owners.push(indexOf.get(part.name))
+			}
+		}
+		if(!owners.length) { return null }
+
+		const vertexCount = worldVertices.length / 3
+		const skinIndices = new Uint16Array(vertexCount * 4)
+		const skinWeights = new Float32Array(vertexCount * 4)
+		const nearest = new Float32Array(names.length)
+
+		for(let i = 0; i < vertexCount; i++) {
+			const x = worldVertices[i * 3], y = worldVertices[i * 3 + 1], z = worldVertices[i * 3 + 2]
+			nearest.fill(Infinity)
+			let closest = Infinity
+			for(let p = 0; p < owners.length; p++) {
+				const d = (points[p * 3] - x) ** 2 + (points[p * 3 + 1] - y) ** 2 + (points[p * 3 + 2] - z) ** 2
+				if(d < nearest[owners[p]]) { nearest[owners[p]] = d }
+				if(d < closest) { closest = d }
+			}
+			// Blend the parts that are about as close as the closest one, so joints bend smoothly.
+			const reach = Math.sqrt(closest) + 0.18
+			const best = []
+			for(let n = 0; n < names.length; n++) {
+				const d = Math.sqrt(nearest[n])
+				if(d < reach) { best.push([n, (reach - d) ** 2]) }
+			}
+			best.sort((a, b) => b[1] - a[1])
+			best.length = Math.min(best.length, 4)
+			const total = best.reduce((sum, b) => sum + b[1], 0)
+			best.forEach(([n, weight], j) => {
+				skinIndices[i * 4 + j] = n
+				skinWeights[i * 4 + j] = weight / total
+			})
+		}
+
+		const identity = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]
+		return { bones: names.map(name => ({ name, cframe: identity })), skinIndices, skinWeights }
+	}
+
 	function clearGeometry(obj) {
 		const geom = obj.geometry
 
@@ -1393,7 +1477,7 @@ const RBXAvatar = (() => {
 					bp.normalMapId = this.validateAndPreload("Image", surfaceAppearance.NormalMap)
 					bp.roughnessMapId = this.validateAndPreload("Image", surfaceAppearance.RoughnessMap)
 					bp.metalnessMapId = this.validateAndPreload("Image", surfaceAppearance.MetalnessMap)
-					const emissiveMask = surfaceAppearance.EmissiveMaskContent ?? surfaceAppearance.EmissiveMask
+					const emissiveMask = surfaceAppearance.EmissiveMask
 					if(emissiveMask) {
 						bp.emissiveMapId = this.validateAndPreload("Image", emissiveMask)
 						bp.emissiveStrength = surfaceAppearance.EmissiveStrength ?? 1
@@ -1611,7 +1695,7 @@ const RBXAvatar = (() => {
 					acc.normalMapId = this.validateAndPreload("Image", surfaceAppearance.NormalMap)
 					acc.roughnessMapId = this.validateAndPreload("Image", surfaceAppearance.RoughnessMap)
 					acc.metalnessMapId = this.validateAndPreload("Image", surfaceAppearance.MetalnessMap)
-					const emissiveMask = surfaceAppearance.EmissiveMaskContent ?? surfaceAppearance.EmissiveMask
+					const emissiveMask = surfaceAppearance.EmissiveMask
 					if(emissiveMask) {
 						acc.emissiveMapId = this.validateAndPreload("Image", emissiveMask)
 						acc.emissiveStrength = surfaceAppearance.EmissiveStrength ?? 1
@@ -2098,7 +2182,10 @@ const RBXAvatar = (() => {
 					// scale a bit with parent so it looks better when changing scales
 					const initialScale = obj.rbxLayered.initialScale
 					
-					if(initialScale && acc?.parent?.rbxScaleMod) {
+					if(!obj.rbxLayered.wrapLayer.autoSkin) {
+						// These vertices are stored divided by the item's own scale (see _fetchLayeredClothing)
+						bone.inverse.scale(obj.scale)
+					} else if(initialScale && acc?.parent?.rbxScaleMod) {
 						bone.inverse.scale(tempVector.copy(acc.parent.rbxScaleMod).divide(initialScale))
 					}
 					
@@ -3720,7 +3807,11 @@ const RBXAvatar = (() => {
 			
 			this.trigger("layeredRequestStateChanged", "fetching")
 			
-			this._fetchLayeredClothing(request).then(result => {
+			this._fetchLayeredClothing(request).catch(error => {
+				// Without this one bad item would leave the whole outfit unfitted for good.
+				console.warn("Couldn't fit layered clothing", error)
+				return false
+			}).then(result => {
 				if(this.layeredCurrentRequest !== request) { return }
 				this.layeredCurrentRequest = null
 				
@@ -4022,8 +4113,23 @@ const RBXAvatar = (() => {
 				return mapping
 			}
 			
+			// Same vertices in the same order, but Roblox changed some of their texture coordinates.
+			const isSameVertexList = (mesh, group, box) => {
+				if(!box || group.uvs.length !== mesh.uvs.length) { return false }
+				const [x0, y0, width, height] = box
+				let same = 0
+				for(let i = 0; i < group.uvs.length; i += 2) {
+					if(
+						Math.abs((group.uvs[i] - x0) / width - mesh.uvs[i]) < UV_MATCH_EPSILON
+						&& Math.abs((group.uvs[i + 1] - y0) / height - mesh.uvs[i + 1]) < UV_MATCH_EPSILON
+					) { same += 1 }
+				}
+				return same > group.uvs.length / 4 // more than half of the vertices
+			}
+			
 			const playerGroups = groups.filter(x => x.name.startsWith("Player"))
 			let numEmptyPartsAccepted = 15 - playerGroups.length
+			const unmatchedParts = []
 			
 			for(const part of Object.values(this.parts)) {
 				const mesh = part.rbxMesh
@@ -4041,6 +4147,14 @@ const RBXAvatar = (() => {
 				}
 				
 				if(matches.length === 0) {
+					for(const group of playerGroups) {
+						if(isSameVertexList(mesh, group, partBox) || isSameVertexList(mesh, group, uvBoxes.full)) {
+							matches.push({ group, mapping: Array.from({ length: mesh.uvs.length / 2 }, (_, i) => i) })
+						}
+					}
+				}
+				
+				if(matches.length === 0) {
 					// If the whole part was hidden by HSR, it doesn't get added into the render
 					
 					if(numEmptyPartsAccepted > 0) {
@@ -4048,7 +4162,7 @@ const RBXAvatar = (() => {
 					} else {
 						console.log("Failed to find match for bodypart")
 						
-						if(IS_DEV_MODE) {
+						if(globalThis.BTR_LAYERED_DEBUG) {
 							console.log(part.name, part.rbxMesh)
 							console.log(groups)
 							console.log(request)
@@ -4144,9 +4258,18 @@ const RBXAvatar = (() => {
 					// Keep original mesh when layered transform resolution fails for this part.
 					// Dropping geometry entirely causes obvious visual breakage.
 					applyMesh(part, mesh)
+					unmatchedParts.push(part)
 				}
 				
 				part.rbxLayered = { wrapTarget: part.rbxBodypart.wrapTarget || part.rbxDefaultBodypart.wrapTarget }
+			}
+			
+			// Every part Roblox drew has been matched, so the rest are completely covered by clothes.
+			// Drawing them anyway would make them poke through.
+			if(playerGroups.length === 0) {
+				for(const part of unmatchedParts) {
+					part.geometry.setIndex(new THREE.BufferAttribute(new Uint32Array(0), 1))
+				}
 			}
 			
 			// Resolve accessories
@@ -4200,6 +4323,17 @@ const RBXAvatar = (() => {
 					}
 				}
 				
+				// Roblox leaves out the bits of an item that are covered by another one, so it can come
+				// back with fewer vertices than the original. Skip groups that belong to another item.
+				if(matches.length === 0) {
+					for(const group of handleGroups) {
+						if(this.accessories.some(x => x !== acc && x.wrapLayer && x.obj?.rbxMesh && getGroupMatch(x.obj.rbxMesh, group, uvBoxes.full))) { continue }
+						const mapping = getGroupMatchPartial(mesh, group, uvBoxes.full)
+						if(mapping?.length) { matches.push({ group, mapping, strictTopologyMatch: false }) }
+					}
+				}
+
+				let hidden = false
 				if(matches.length === 0) {
 					if(debugLayered) {
 						console.log("[BTR layered] unresolved accessory", {
@@ -4212,10 +4346,11 @@ const RBXAvatar = (() => {
 					}
 					if(numEmptyAccessoriesAccepted > 0) {
 						numEmptyAccessoriesAccepted -= 1
+						hidden = true
 					} else {
 						console.log("Could not resolve asset in render")
 						
-						if(IS_DEV_MODE) {
+						if(globalThis.BTR_LAYERED_DEBUG) {
 							console.log(acc.asset.id, mesh)
 							console.log(groups)
 							console.log(request)
@@ -4279,6 +4414,7 @@ const RBXAvatar = (() => {
 					const vertexCount = Math.floor(group.vertices.length / 3)
 					const transformedVertices = new Float32Array(vertexCount * 3)
 					const transformedNormals = new Float32Array(vertexCount * 3)
+					const worldVertices = new Float32Array(vertexCount * 3)
 					const bakedScale = acc.wrapLayer?.autoSkin
 						? tempVector.set(1, 1, 1)
 						: obj.scale
@@ -4295,6 +4431,11 @@ const RBXAvatar = (() => {
 						transformedVertices[i + 0] = vertex.elements[12] / sx
 						transformedVertices[i + 1] = vertex.elements[13] / sy
 						transformedVertices[i + 2] = vertex.elements[14] / sz
+						
+						vertex.premultiply(obj.layeredMatrix)
+						worldVertices[i + 0] = vertex.elements[12]
+						worldVertices[i + 1] = vertex.elements[13]
+						worldVertices[i + 2] = vertex.elements[14]
 
 						vertex.makeTranslation(
 							group.normals[i + 0] - transform.elements[12],
@@ -4311,19 +4452,28 @@ const RBXAvatar = (() => {
 						applyTopWeightedVertexDrop(transformedVertices, hoodVertexDrop)
 					}
 
+					// Keep the clothes bending with the body: without weights they'd stay stiff while it moves.
+					const sameOrder = match.strictTopologyMatch || match.mapping
+					const skin = (sameOrder && getAuthoredSkin(mesh, this.joints, match.mapping, vertexCount))
+						|| getNearestBodySkin(this.parts, this.joints, worldVertices)
+
 					applyMesh(acc.obj, {
 						vertices: transformedVertices,
 						normals: transformedNormals,
 						uvs: Float32Array.from(group.uvs),
 						faces: Uint32Array.from(group.faces),
 						lods: [0, Math.floor(group.faces.length / 3)],
-						bones: null,
-						skinIndices: null,
-						skinWeights: null
+						bones: skin?.bones ?? null,
+						skinIndices: skin?.skinIndices ?? null,
+						skinWeights: skin?.skinWeights ?? null
 					})
 					acc.obj.rbxHeadFollowVersion = (acc.obj.rbxHeadFollowVersion || 0) + 1
 					delete acc.headFollowDeformer
 					
+				} else if(!hidden) {
+					// Couldn't tell which bit of the render this is: show it unfitted instead of losing it.
+					applyMesh(acc.obj, mesh)
+					continue
 				} else {
 					acc.obj.geometry.deleteAttribute("position")
 					acc.obj.geometry.deleteAttribute("normal")

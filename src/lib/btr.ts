@@ -9,7 +9,7 @@ import { call } from "./ipc";
 import { t } from "./i18n";
 
 /** Bump when anything in public/BTR changes. */
-const BTR_VERSION = "2026-12-22";
+const BTR_VERSION = "2026-12-23";
 
 const SCRIPTS = [
   "BTR/Misc/EventEmitter.js",

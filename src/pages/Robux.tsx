@@ -1,195 +1,369 @@
-import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
-import { robuxPage, robuxTotals, type BonusItem, type RobuxPackage, type TimeFrame } from "../lib/robux";
-import { useGameThumb } from "../lib/thumbs";
-import { transactions, type Transaction } from "../lib/account";
-import { ago, compact } from "../lib/format";
-import { win } from "../lib/ipc";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
+import {
+  robuxPage,
+  robuxTotals,
+  transactionPage,
+  transactionTypes,
+  type BonusItem,
+  type RobuxPackage,
+  type RobuxTotals,
+  type TimeFrame,
+  type Transaction,
+} from "../lib/robux";
+import { RobloxError, win } from "../lib/ipc";
 import { useMe, useNav } from "../app/store";
 import { useItemPreview } from "../components/ItemPreview";
-import { Select, ErrorState, Icon, Skel, SkeletonRows, Thumb } from "../components/ui";
-import { t, fmtNum } from "../lib/i18n";
+import { SendRobuxToFriend } from "../components/SendRobux";
+import { ErrorState, Headshot, Icon, Select, Skel, SkeletonRows, Thumb } from "../components/ui";
+import { t, fmtDate, fmtNum } from "../lib/i18n";
 
 /** Real-money checkout stays on roblox.com: payment details never go through Ruby. */
 const BUY_URL = "https://www.roblox.com/upgrades/robux";
+const buy = () => win.showRobloxPage(BUY_URL, t("Buy Robux"));
 
-/** One bonus, like roblox.com: the game's art behind, the item's icon, game and item name. */
-function BonusCard({ b, i }: { b: BonusItem; i: number }) {
-  const { go } = useNav();
-  const banner = useGameThumb(b.universeId ?? undefined);
-  return (
-    <button
-      className="rx-bonus-card card-in"
-      style={{ animationDelay: `${i * 40}ms` }}
-      onClick={() => b.universeId && go({ name: "game", universeId: b.universeId })}
-      title={`${b.name} · ${b.experience}`}
-    >
-      {banner ? <img className="rx-bonus-bg" src={banner} alt="" draggable={false} /> : <span className="rx-bonus-bg skel" />}
-      <span className="rx-bonus-shade" />
-      <span className="rx-bonus-body">
-        <span className="rx-bonus-icon">
-          {b.passId ? <Thumb type="GamePass" id={b.passId} className="round" /> : b.universeId ? <Thumb type="GameIcon" id={b.universeId} className="round" /> : <Icon name="tag-sparkle" size={28} />}
-        </span>
-        <span className="rx-bonus-text">
-          <span className="rx-bonus-game">
-            {b.universeId ? <Thumb type="GameIcon" id={b.universeId} className="rx-bonus-game-icon" /> : null}
-            <b className="ellipsis">{b.experience}</b>
-          </span>
-          <span className="rx-bonus-name ellipsis">{b.name}</span>
-        </span>
-      </span>
+const DAYS: Record<TimeFrame, number> = { Day: 1, Week: 7, Month: 30, Year: 365 };
+
+/** Roblox limits these calls tightly, so wait and try again instead of showing an empty list. */
+const patient = {
+  retry: (n: number, e: unknown) => e instanceof RobloxError && e.status === 429 && n < 5,
+  retryDelay: 4000,
+  staleTime: 60_000,
+};
+
+type Kind = {
+  /** transactionType for the list. */
+  id: string;
+  label: string;
+  /** Flag in transaction-types that says this account has any. */
+  flag: string;
+  in?: string;
+  out?: string;
+  inLabel?: string;
+  outLabel?: string;
+  /** Always in the summary, even at zero (as on roblox.com). */
+  always?: boolean;
+};
+
+/** Built at render time so it follows the current language. Same order as roblox.com. */
+const kinds = (): Kind[] => [
+  { id: "CurrencyPurchase", label: t("Robux bought"), flag: "HasCurrencyPurchase", in: "currencyPurchasesTotal", always: true },
+  { id: "GroupPayout", label: t("Community payouts"), flag: "HasGroupPayout", in: "groupPayoutsTotal", always: true },
+  { id: "PremiumStipend", label: t("Robux stipends"), flag: "HasPremiumStipend", in: "premiumStipendsTotal", always: true },
+  { id: "Purchase", label: t("Purchases"), flag: "HasPurchase", out: "purchasesTotal", always: true },
+  { id: "Sale", label: t("Sales"), flag: "HasSale", in: "salesTotal", always: true },
+  { id: "TradeRobux", label: t("Trades"), flag: "HasTradeRobux", in: "tradeSystemEarningsTotal", out: "tradeSystemCostsTotal", always: true },
+  { id: "PublishingAdvanceRebates", label: t("Publishing advance rebates"), flag: "HasPublishingAdvanceRebates", in: "publishingAdvanceRebatesTotal", always: true },
+  {
+    id: "CurrencyTransfer",
+    label: t("Robux transfers"),
+    flag: "HasTransfer",
+    in: "incomingRobuxTransferTotal",
+    out: "outgoingRobuxTransferTotal",
+    inLabel: t("Transfers received"),
+    outLabel: t("Transfers sent"),
+    always: true,
+  },
+  { id: "CreatorRewardsPayout", label: t("Creator rewards"), flag: "HasCreatorRewardsPayout", in: "creatorRewardsPayoutsTotal", always: true },
+  { id: "EngagementPayout", label: t("Engagement payouts"), flag: "HasEngagementPayout", in: "premiumPayoutsTotal" },
+  { id: "AffiliateSale", label: t("Affiliate sales"), flag: "HasAffiliateSale", in: "affiliateSalesTotal" },
+  { id: "AffiliatePayout", label: t("Affiliate payouts"), flag: "HasAffiliatePayout", in: "affiliatePayoutTotal" },
+  { id: "SubscriptionsRevsharePayout", label: t("Subscriptions"), flag: "HasSubscriptionsRevsharePayout", in: "subscriptionsRevshareTotal", out: "subscriptionsRevshareOutgoingTotal" },
+  { id: "AdsRevsharePayout", label: t("Ad payouts"), flag: "HasAdsRevsharePayout", in: "adsRevsharePayoutsTotal" },
+  { id: "AdSpend", label: t("Ad spend"), flag: "HasAdSpend", out: "adSpendTotal" },
+  { id: "DevEx", label: t("Developer Exchange"), flag: "HasDevEx", out: "developerExchangeTotal" },
+  { id: "IndividualToGroup", label: t("Sent to communities"), flag: "HasIndividualToGroup", out: "individualToGroupTotal" },
+  { id: "CsAdjustment", label: t("Support adjustments"), flag: "HasCSAdjustment", in: "csAdjustmentTotal" },
+  { id: "Gifts", label: t("Gifts"), flag: "HasGifts" },
+];
+
+function SummaryRow({ label, amount, onClick }: { label: string; amount: number; onClick?: () => void }) {
+  const cls = `rx-sum-row ${amount ? "" : "zero"}`;
+  const inner = (
+    <>
+      <span>{label}</span>
+      <b className="pii">{amount < 0 ? `−${fmtNum(-amount)}` : fmtNum(amount)}</b>
+    </>
+  );
+  return onClick ? (
+    <button className={cls} onClick={onClick}>
+      {inner}
     </button>
+  ) : (
+    <div className={cls}>{inner}</div>
   );
 }
 
-function PackageCard({ p, i }: { p: RobuxPackage; i: number }) {
+function Summary({ totals, has, open }: { totals: RobuxTotals; has?: Record<string, boolean>; open: (kind: string) => void }) {
+  const all = kinds();
+  const rows = (side: "in" | "out") =>
+    all
+      .filter((k) => k[side] && (k.always || totals[k[side]!]))
+      .map((k) => ({
+        id: k.id,
+        label: (side === "in" ? k.inLabel : k.outLabel) ?? k.label,
+        amount: totals[k[side]!] ?? 0,
+        // Nothing to open if this account never had one.
+        link: has ? !!has[k.flag] : true,
+      }));
+  const list = (side: "in" | "out") => rows(side).map((r) => <SummaryRow key={r.id} label={r.label} amount={r.amount} onClick={r.link ? () => open(r.id) : undefined} />);
   return (
-    <button className={`rx-card card-in ${p.popular ? "popular" : ""}`} style={{ animationDelay: `${i * 30}ms` }} onClick={() => win.showRobloxPage(BUY_URL, t("Buy Robux"))}>
-      {p.popular ? <span className="rx-badge">{t("Popular")}</span> : null}
-      <span className="rx-card-amount">
-        <Icon name="robux" size={22} />
-        {fmtNum(p.robux)}
-      </span>
-      {p.bonus > 0 ? (
-        <span className="rx-card-bonus">
-          <s>{fmtNum(p.base)}</s> {t("+{n} bonus", { n: p.bonus })}
-        </span>
-      ) : (
-        <span className="rx-card-bonus">&nbsp;</span>
-      )}
-      <span className={`btn ${p.popular ? "btn-primary" : "btn-secondary"} rx-card-price`}>{p.price}</span>
-    </button>
+    <div className="rx-sums">
+      <section className="rx-sum">
+        <h3>
+          <span>{t("Incoming")}</span>
+          <span className="rx-pos pii">+{fmtNum(totals.incomingRobuxTotal)}</span>
+        </h3>
+        {list("in")}
+        <SummaryRow label={t("Pending")} amount={totals.pendingRobuxTotal} />
+      </section>
+      <section className="rx-sum">
+        <h3>
+          <span>{t("Outgoing")}</span>
+          <span className="rx-neg pii">−{fmtNum(Math.abs(totals.outgoingRobuxTotal))}</span>
+        </h3>
+        {list("out")}
+      </section>
+    </div>
   );
 }
 
-function SidePanel() {
-  const me = useMe();
-  const { go } = useNav();
-  const [frame, setFrame] = useState<TimeFrame>("Month");
-  const totals = useQuery({ queryKey: ["robuxTotals", me.id, frame], queryFn: () => robuxTotals(me.id, frame) });
-  const tot = totals.data;
-  return (
-    <aside className="rx-side">
-      <div className="rx-panel rx-balance-card">
-        <span className="muted small">{t("Your balance")}</span>
-        <span className="rx-balance-big">
-          <Icon name="robux" size={26} />
-          <span className="pii">{fmtNum(me.robux ?? 0)}</span>
-        </span>
-        <div className="rx-side-actions">
-          <button className="btn btn-secondary btn-small" onClick={() => win.showRobloxPage(BUY_URL, t("Buy Robux"))}>
-            {t("Send")}
-          </button>
-          <button className="btn btn-secondary btn-small" onClick={() => go({ name: "web", url: "https://www.roblox.com/redeem", title: t("Redeem a card") })}>
-            {t("Redeem card")}
-          </button>
-        </div>
-      </div>
-      <div className="rx-panel">
-        <div className="row-between">
-          <b>{t("Summary")}</b>
-          <Select
-            value={frame}
-            onChange={setFrame}
-            options={[
-              { value: "Day" as TimeFrame, label: t("24 hours") },
-              { value: "Week" as TimeFrame, label: t("Week") },
-              { value: "Month" as TimeFrame, label: t("Month") },
-              { value: "Year" as TimeFrame, label: t("Year") },
-            ]}
-          />
-        </div>
-        {totals.isLoading ? (
-          <Skel h={64} r={10} />
-        ) : tot ? (
-          <div className="rx-mini-stats">
-            <div>
-              <span className="muted small">{t("In")}</span>
-              <b className="pos">+{compact(tot.incomingRobuxTotal)}</b>
-            </div>
-            <div>
-              <span className="muted small">{t("Out")}</span>
-              <b className="neg">−{compact(Math.abs(tot.outgoingRobuxTotal))}</b>
-            </div>
-            <div>
-              <span className="muted small">{t("Pending")}</span>
-              <b>{compact(tot.pendingRobuxTotal)}</b>
-            </div>
-          </div>
-        ) : (
-          <p className="muted small">{t("Summary unavailable.")}</p>
-        )}
-      </div>
-    </aside>
-  );
-}
-
-function Activity() {
-  const me = useMe();
+function TransactionRow({ tx, label, meId }: { tx: Transaction; label: string; meId: number }) {
   const { go } = useNav();
   const preview = useItemPreview();
-  const [type, setType] = useState<"Purchase" | "Sale" | "CurrencyPurchase">("Purchase");
-  const [all, setAll] = useState(false);
-  const q = useQuery({ queryKey: ["transactions", me.id, type], queryFn: () => transactions(me.id, type) });
-  const label = (tx: Transaction) => tx.details?.name ?? tx.agent?.name ?? "—";
-  const rows = (q.data ?? []).slice(0, all ? undefined : 5);
+  const d = tx.details ?? {};
+  // Transfers list Roblox as the source; show the person on the other end instead.
+  // "SenderRefund" is Robux you sent that came back because they weren't claimed.
+  const returned = d.transferRole === "SenderRefund";
+  const sent = d.transferRole === "Sender" || returned;
+  const otherId = Number(sent ? d.receiverTargetId : d.senderTargetId);
+  const from = d.counterPartyName && otherId ? { id: otherId, name: d.counterPartyName, type: "User" } : tx.agent;
+  const isGroup = from?.type === "Group";
+  const openFrom = from && from.id !== 1 && from.id !== meId ? () => go(isGroup ? { name: "community", groupId: from.id } : { name: "profile", userId: from.id }) : undefined;
+
+  const item = d.id && (d.type === "Asset" || d.type === "Bundle") ? { itemType: d.type as "Asset" | "Bundle", id: d.id } : null;
+  const universeId = d.place?.universeId;
+  const openWhat = item ? () => preview(item) : universeId ? () => go({ name: "game", universeId }) : undefined;
+  const pic =
+    item?.itemType === "Asset" ? (
+      <Thumb type="Asset" id={item.id} className="rx-pic" />
+    ) : item ? (
+      <Thumb type="BundleThumbnail" id={item.id} className="rx-pic" />
+    ) : d.imageAssetId ? (
+      <Thumb type="Asset" id={d.imageAssetId} className="rx-pic" />
+    ) : universeId ? (
+      <Thumb type="GameIcon" id={universeId} className="rx-pic" />
+    ) : (
+      <span className="rx-pic rx-pic-icon">
+        <Icon name="robux" size={18} />
+      </span>
+    );
+  const title = d.name ?? (d.transferRole ? (returned ? t("Robux returned") : sent ? t("Robux sent") : t("Robux received")) : d.place?.name ?? label);
+  const sub = [d.name ? d.place?.name : null, tx.isPending ? t("Pending") : null].filter(Boolean).join(" · ");
+  const n = tx.currency.amount;
+  const what = (
+    <>
+      {pic}
+      <span className="rx-cell-text">
+        <b className="ellipsis">{title}</b>
+        {sub ? <span className="muted small ellipsis">{sub}</span> : null}
+      </span>
+    </>
+  );
+  const who = from ? (
+    <>
+      {isGroup ? <Thumb type="GroupIcon" id={from.id} className="rx-pic" /> : <Headshot userId={from.id} size={36} />}
+      <span className="rx-cell-text">
+        <b className="ellipsis">{from.name}</b>
+      </span>
+    </>
+  ) : (
+    "—"
+  );
   return (
-    <section className="rx-panel rx-activity">
-      <div className="row-between">
-        <b>{t("Recent activity")}</b>
-        <div className="segmented small">
-          {(
-            [
-              ["Purchase", t("Spent")],
-              ["Sale", t("Earned")],
-              ["CurrencyPurchase", t("Bought")],
-            ] as const
-          ).map(([k, l]) => (
-            <button key={k} className={type === k ? "active" : ""} onClick={() => setType(k)}>
-              {l}
-            </button>
-          ))}
+    <div className="rx-tr">
+      <span className="rx-date">
+        <span>{fmtDate(tx.created, { year: "numeric", month: "short", day: "numeric" })}</span>
+        <span className="muted">{fmtDate(tx.created, { hour: "numeric", minute: "2-digit" })}</span>
+      </span>
+      {openFrom ? (
+        <button className="rx-cell rx-from" onClick={openFrom}>
+          {who}
+        </button>
+      ) : (
+        <span className="rx-cell rx-from">{who}</span>
+      )}
+      {openWhat ? (
+        <button className="rx-cell rx-what" onClick={openWhat}>
+          {what}
+        </button>
+      ) : (
+        <span className="rx-cell rx-what">{what}</span>
+      )}
+      <span className={`rx-amt pii ${n < 0 ? "rx-neg" : "rx-pos"}`}>
+        {n < 0 ? "−" : "+"}
+        {fmtNum(Math.abs(n))}
+      </span>
+    </div>
+  );
+}
+
+function TransactionList({ kind, label, frame, limit, onMore }: { kind: string; label: string; frame: TimeFrame; limit?: number; onMore?: () => void }) {
+  const me = useMe();
+  const [shown, setShown] = useState(25);
+  const q = useInfiniteQuery({
+    queryKey: ["transactions", me.id, kind],
+    queryFn: ({ pageParam }) => transactionPage(me.id, kind, pageParam || undefined),
+    initialPageParam: "",
+    getNextPageParam: (last) => last.nextPageCursor ?? undefined,
+    ...patient,
+  });
+  // Roblox has no date filter for the list: it's newest first, so stop where the range ends.
+  const since = useMemo(() => Date.now() - DAYS[frame] * 86_400_000, [frame, q.dataUpdatedAt]);
+  const all = q.data?.pages.flatMap((p) => p.data) ?? [];
+  const inRange = all.filter((x) => Date.parse(x.created) >= since);
+  const oldest = all.length ? Date.parse(all[all.length - 1].created) : 0;
+  const moreOnRoblox = q.hasNextPage && oldest >= since;
+  const rows = inRange.slice(0, limit ?? shown);
+
+  if (q.isLoading) return <SkeletonRows count={limit ?? 6} avatar={36} />;
+  if (q.error && !all.length) return <ErrorState error={q.error} retry={() => q.refetch()} />;
+  if (!rows.length) return <p className="muted small">{t("Nothing in this time range.")}</p>;
+  const more = () => {
+    if (inRange.length < shown + 25 && moreOnRoblox) void q.fetchNextPage();
+    setShown((s) => s + 25);
+  };
+  return (
+    <>
+      <div className="rx-table">
+        <div className="rx-tr rx-th">
+          <span>{t("Date")}</span>
+          <span>{t("From / to")}</span>
+          <span>{t("Description")}</span>
+          <span>{t("Amount")}</span>
         </div>
+        {rows.map((tx, i) => (
+          <TransactionRow key={tx.idHash ?? i} tx={tx} label={label} meId={me.id} />
+        ))}
+      </div>
+      {limit ? (
+        inRange.length > limit ? (
+          <button className="btn btn-secondary btn-small rx-more" onClick={onMore}>
+            {t("See all")}
+          </button>
+        ) : null
+      ) : inRange.length > shown || moreOnRoblox ? (
+        <button className="btn btn-secondary btn-small rx-more" disabled={q.isFetchingNextPage} onClick={more}>
+          {q.isFetchingNextPage ? t("Loading…") : t("Show more")}
+        </button>
+      ) : null}
+    </>
+  );
+}
+
+function Transactions() {
+  const me = useMe();
+  const [kind, setKind] = useState("Summary");
+  const [frame, setFrame] = useState<TimeFrame>("Month");
+  const types = useQuery({ queryKey: ["transactionTypes", me.id], queryFn: () => transactionTypes(me.id), ...patient, staleTime: 10 * 60_000 });
+  const totals = useQuery({ queryKey: ["robuxTotals", me.id, frame], queryFn: () => robuxTotals(me.id, frame), ...patient });
+  const all = kinds();
+  const has = types.data;
+  const options = [
+    { value: "Summary", label: t("Summary") },
+    ...all.filter((k) => k.id === kind || (has ? has[k.flag] : k.always)).map((k) => ({ value: k.id, label: k.label })),
+  ];
+  const current = all.find((k) => k.id === kind);
+  return (
+    <section className="rx-panel">
+      <div className="rx-panel-head">
+        <h2>{t("Transactions")}</h2>
+        <Select value={kind} onChange={setKind} options={options} ariaLabel={t("Type of transaction")} />
+        <Select
+          value={frame}
+          onChange={setFrame}
+          ariaLabel={t("Date range")}
+          options={[
+            { value: "Day" as TimeFrame, label: t("Past day") },
+            { value: "Week" as TimeFrame, label: t("Past 7 days") },
+            { value: "Month" as TimeFrame, label: t("Past 30 days") },
+            { value: "Year" as TimeFrame, label: t("Past year") },
+          ]}
+        />
+      </div>
+      {current ? (
+        <TransactionList key={`${kind}-${frame}`} kind={kind} label={current.label} frame={frame} />
+      ) : (
+        <>
+          {totals.isLoading ? <Skel h={300} r={10} /> : totals.data ? <Summary totals={totals.data} has={has} open={setKind} /> : <ErrorState error={totals.error} retry={() => totals.refetch()} />}
+          <div className="rx-panel-head">
+            <h2>{t("Recent purchases")}</h2>
+          </div>
+          <TransactionList key={frame} kind="Purchase" label={t("Purchases")} frame={frame} limit={8} onMore={() => setKind("Purchase")} />
+        </>
+      )}
+    </section>
+  );
+}
+
+/** One bonus: the game pass that comes free with a package. */
+function BonusCard({ b }: { b: BonusItem }) {
+  const { go } = useNav();
+  return (
+    <button className="rx-bonus" onClick={() => b.universeId && go({ name: "game", universeId: b.universeId })}>
+      {b.passId ? <Thumb type="GamePass" id={b.passId} className="rx-pic" /> : <Thumb type="GameIcon" id={b.universeId} className="rx-pic" />}
+      <span className="rx-cell-text">
+        <b className="ellipsis">{t("Free: {name}", { name: b.name })}</b>
+        <span className="muted small ellipsis">{b.experience}</span>
+      </span>
+    </button>
+  );
+}
+
+function PackageRow({ p }: { p: RobuxPackage }) {
+  return (
+    <button className="rx-pack" onClick={buy}>
+      <span className="rx-pack-text">
+        <span className="rx-pack-amount">
+          <Icon name="robux" size={18} />
+          {fmtNum(p.robux)}
+          {p.popular ? <span className="rx-popular">{t("Popular")}</span> : null}
+        </span>
+        {p.bonus > 0 ? (
+          <span className="muted small">
+            <s>{fmtNum(p.base)}</s> {t("+{n} bonus", { n: p.bonus })}
+          </span>
+        ) : null}
+      </span>
+      <span className={`btn btn-small ${p.popular ? "btn-primary" : "btn-secondary"}`}>{p.price}</span>
+    </button>
+  );
+}
+
+function BuyPanel() {
+  const q = useQuery({ queryKey: ["robuxPage"], queryFn: robuxPage, staleTime: 10 * 60_000 });
+  const d = q.data;
+  return (
+    <section className="rx-panel">
+      <div className="rx-panel-head">
+        <h2>{d?.bonusPercent ? t("Up to {pct}% more Robux", { pct: d.bonusPercent }) : t("Buy Robux")}</h2>
       </div>
       {q.isLoading ? (
-        <SkeletonRows count={4} avatar={32} />
-      ) : rows.length ? (
-        <div className="rx-history">
-          {rows.map((tx, i) => {
-            const asset = tx.details?.type === "Asset" && tx.details.id ? tx.details.id : null;
-            return (
-              <button key={tx.id ?? i} className="rx-tx row-in" style={{ animationDelay: `${i * 25}ms` }} onClick={() => asset && preview({ itemType: "Asset", id: asset })}>
-                {asset ? <Thumb type="Asset" id={asset} className="rx-thumb" /> : <span className="rx-thumb rx-icon"><Icon name="robux" size={16} /></span>}
-                <span className="rx-tx-text">
-                  <b className="ellipsis">{label(tx)}</b>
-                  <span className="muted small">
-                    {ago(tx.created)}
-                    {tx.isPending ? ` · ${t("Pending")}` : ""}
-                  </span>
-                </span>
-                <span className={`rx-tx-amt ${tx.currency.amount < 0 ? "neg" : "pos"}`}>
-                  {tx.currency.amount < 0 ? "−" : "+"}
-                  {fmtNum(Math.abs(tx.currency.amount))}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        <Skel h={420} r={10} />
+      ) : q.error || !d ? (
+        <ErrorState error={q.error} retry={() => q.refetch()} />
       ) : (
-        <p className="muted small">{t("Nothing here yet.")}</p>
+        <>
+          {d.bonusItems.map((b) => (
+            <BonusCard key={`${b.rootPlaceId}-${b.name}`} b={b} />
+          ))}
+          <div className="rx-packs">
+            {[...d.picked, ...d.packages].map((p) => (
+              <PackageRow key={p.productId} p={p} />
+            ))}
+          </div>
+        </>
       )}
-      <div className="rx-activity-foot">
-        {(q.data?.length ?? 0) > 5 ? (
-          <button className="link small" onClick={() => setAll((a) => !a)}>
-            {all ? t("Show less") : t("Show all {n}", { n: q.data!.length })}
-          </button>
-        ) : (
-          <span />
-        )}
-        <button className="link small" onClick={() => go({ name: "settings" })}>
-          {t("Robux settings")}
-        </button>
-      </div>
     </section>
   );
 }
@@ -203,72 +377,51 @@ const faqItems = (): [string, string][] => [
 ];
 
 export function RobuxPage() {
-  const [faq, setFaq] = useState<number | null>(null);
-  const q = useQuery({ queryKey: ["robuxPage"], queryFn: robuxPage, staleTime: 10 * 60_000 });
-  const d = q.data;
+  const me = useMe();
+  const { go } = useNav();
+  const [sending, setSending] = useState(false);
   return (
-    <div className="page robux-page">
-      <div className="rx-layout">
-        <main className="rx-main">
-          {q.isLoading ? (
-            <>
-              <Skel w="55%" h={34} />
-              <div className="rx-grid">
-                {Array.from({ length: 8 }, (_, i) => (
-                  <Skel key={i} h={150} r={14} />
-                ))}
+    <div className="page">
+      <div className="robux-page">
+        <header className="rx-head">
+          <h1 className="rx-balance" title={t("Your balance")}>
+            <Icon name="robux" size={30} />
+            <span className="pii">{fmtNum(me.robux ?? 0)}</span>
+          </h1>
+          <div className="rx-actions">
+            <button className="btn btn-secondary" onClick={() => setSending(true)}>
+              <Icon name="arrow-large-right" size={18} />
+              {t("Send")}
+            </button>
+            <button className="btn btn-secondary" onClick={() => go({ name: "web", url: "https://www.roblox.com/redeem", title: t("Redeem a card") })}>
+              <Icon name="gift-card" size={18} />
+              {t("Redeem card")}
+            </button>
+            <button className="btn btn-secondary" onClick={() => go({ name: "settings" })}>
+              <Icon name="gear" size={18} />
+              {t("Robux settings")}
+            </button>
+          </div>
+        </header>
+        <div className="rx-layout">
+          <Transactions />
+          <div className="rx-side">
+            <BuyPanel />
+            <section className="rx-panel" style={{ gap: 0 }}>
+              <div className="rx-panel-head" style={{ paddingBottom: 12 }}>
+                <h2>{t("FAQ")}</h2>
               </div>
-            </>
-          ) : q.error || !d ? (
-            <ErrorState error={q.error} retry={() => q.refetch()} />
-          ) : (
-            <>
-              <h1 className="rx-hero">{d.bonusPercent ? t("Enjoy up to {pct}% more Robux", { pct: d.bonusPercent }) : t("Buy Robux")}</h1>
-              {d.bonusItems.length ? (
-                <section className="rx-bonuses">
-                  <h2 className="sub-title">{d.bonusItems.length > 1 ? t("Bonus items we picked for you") : t("Bonus item we picked for you")}</h2>
-                  <div className="rx-bonus-row hscroll">
-                    {d.bonusItems.map((b, i) => (
-                      <BonusCard key={`${b.rootPlaceId}-${b.name}`} b={b} i={i} />
-                    ))}
-                  </div>
-                  <p className="muted small">{t("Included free with eligible packages below.")}</p>
-                </section>
-              ) : null}
-              <div className="rx-grid">
-                {d.picked.map((p, i) => (
-                  <PackageCard key={p.productId} p={p} i={i} />
-                ))}
-              </div>
-              {d.packages.length ? (
-                <>
-                  <h2 className="sub-title rx-sub">{t("More packages")}</h2>
-                  <div className="rx-grid">
-                    {d.packages.map((p, i) => (
-                      <PackageCard key={p.productId} p={p} i={i} />
-                    ))}
-                  </div>
-                </>
-              ) : null}
-              <p className="muted small rx-note">{t("Buying opens Roblox's secure checkout.")}</p>
-            </>
-          )}
-          <Activity />
-          <details className="rx-faq-box">
-            <summary>{t("FAQ")}</summary>
-            {faqItems().map(([qn, a], i) => (
-              <div key={qn} className="rx-faq">
-                <button className="rx-faq-q" onClick={() => setFaq(faq === i ? null : i)}>
-                  <span>{qn}</span>
-                  <Icon name={faq === i ? "minus-small" : "plus-small"} size={18} />
-                </button>
-                {faq === i ? <p className="muted rx-faq-a">{a}</p> : null}
-              </div>
-            ))}
-          </details>
-        </main>
-        <SidePanel />
+              {faqItems().map(([question, answer]) => (
+                <details key={question} className="rx-faq">
+                  <summary>{question}</summary>
+                  <p className="muted small">{answer}</p>
+                </details>
+              ))}
+            </section>
+          </div>
+        </div>
       </div>
+      {sending ? <SendRobuxToFriend onClose={() => setSending(false)} /> : null}
     </div>
   );
 }

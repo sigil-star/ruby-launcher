@@ -151,20 +151,6 @@ export async function blockedUsers(): Promise<BlockedUser[]> {
 /* Spending / Robux / Subscriptions */
 export const creditBalance = () => safe(rbx<{ balance: number; currencyCode?: string }>("https://billing.roblox.com/v1/credit"), null);
 
-export type Transaction = {
-  id?: number;
-  created: string;
-  isPending?: boolean;
-  agent?: { id: number; type: string; name: string };
-  details?: { id?: number; name?: string; type?: string };
-  currency: { amount: number; type: string };
-};
-export const transactions = (userId: number, type: "Purchase" | "Sale" | "CurrencyPurchase") =>
-  safe(
-    rbx<{ data: Transaction[] }>(`https://economy.roblox.com/v2/users/${userId}/transactions?limit=25&transactionType=${type}`).then((r) => r.data ?? []),
-    [] as Transaction[],
-  );
-
 export const hasPremium = (userId: number) =>
   safe(rbx<boolean>(`https://premiumfeatures.roblox.com/v1/users/${userId}/validate-membership`), false);
 

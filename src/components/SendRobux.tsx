@@ -5,7 +5,8 @@ import { askParentForTransfer, sendRobux, transferLimit } from "../lib/transfer"
 import { profileHeader } from "../lib/social";
 import { win } from "../lib/ipc";
 import { useMe, useSession, useUi } from "../app/store";
-import { Headshot, Icon, Robux, Spinner, interp } from "./ui";
+import { friends, type Friend } from "../lib/api";
+import { ErrorState, Headshot, Icon, Robux, Spinner, interp } from "./ui";
 import { t, fmtNum } from "../lib/i18n";
 
 const QUICK = [10, 50, 100, 500, 1000];
@@ -175,6 +176,55 @@ function SendRobuxInner({ userId, displayName, name, onClose }: Props) {
         )}
       </div>
     </div>
+  );
+}
+
+/** Send from the Robux page: choose a friend first, then the usual amount and confirm steps. */
+export function SendRobuxToFriend({ onClose }: { onClose: () => void }) {
+  const me = useMe();
+  const [to, setTo] = useState<Friend | null>(null);
+  const [search, setSearch] = useState("");
+  const q = useQuery({ queryKey: ["friends", me.id], queryFn: () => friends(me.id) });
+  if (to) return <SendRobuxDialog userId={to.id} displayName={to.displayName} name={to.name} onClose={onClose} />;
+  const term = search.trim().toLowerCase();
+  const list = (q.data ?? [])
+    .filter((f) => f.displayName && (!term || f.displayName.toLowerCase().includes(term) || f.name.toLowerCase().includes(term)))
+    .sort((a, b) => a.displayName.localeCompare(b.displayName));
+  return createPortal(
+    <div className="modal-scrim" onClick={onClose}>
+      <div className="buy-dialog send-robux" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t("Send Robux")}>
+        <div className="buy-head">
+          <h2>{t("Send Robux")}</h2>
+          <button className="icon-btn" onClick={onClose} aria-label={t("Close")}>
+            <Icon name="x-small" size={20} />
+          </button>
+        </div>
+        <label className="search send-robux-search">
+          <Icon name="magnifying-glass" size={18} />
+          <input value={search} autoFocus placeholder={t("Search friends")} onChange={(e) => setSearch(e.target.value)} />
+        </label>
+        <div className="send-robux-list">
+          {q.isLoading ? (
+            <Spinner />
+          ) : q.error ? (
+            <ErrorState error={q.error} retry={() => q.refetch()} />
+          ) : list.length ? (
+            list.slice(0, 60).map((f) => (
+              <button key={f.id} className="send-robux-friend" onClick={() => setTo(f)}>
+                <Headshot userId={f.id} size={36} />
+                <span className="send-robux-name">
+                  <b className="ellipsis">{f.displayName}</b>
+                  <span className="muted small ellipsis">@{f.name}</span>
+                </span>
+              </button>
+            ))
+          ) : (
+            <p className="muted small">{t("No friends found.")}</p>
+          )}
+        </div>
+      </div>
+    </div>,
+    document.body,
   );
 }
 
