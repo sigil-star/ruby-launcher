@@ -6,6 +6,7 @@ import { gameEvents, gameExtras, gameHero, gameMaturity, rsvpEvent, type GameEve
 import { SocialIcon } from "../components/SocialIcon";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import {
   gameDetails,
   gameMedia,
@@ -356,12 +357,45 @@ function Hero({ universeId }: { universeId: number }) {
   const q = useQuery({ queryKey: ["gameHero", universeId], queryFn: () => gameHero(universeId), staleTime: Infinity });
   const [playingVideo, setPlayingVideo] = useState(false);
   const [muted, setMuted] = useState(true);
+  const [full, setFull] = useState(false);
+  const hero = useRef<HTMLDivElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
   const h = q.data;
+  // The page opens scrolled past most of the artwork; it gets clearer as you scroll up to it.
+  useEffect(() => {
+    const el = hero.current;
+    const content = el?.closest<HTMLElement>(".content");
+    if (!el || !content) return;
+    const update = () => {
+      const start = Math.max(1, el.offsetHeight - 286); // where the page opens
+      el.style.setProperty("--reveal", Math.min(1, Math.max(0, 1 - content.scrollTop / start)).toFixed(3));
+    };
+    update();
+    content.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      content.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, []);
+  const openFull = () => {
+    video.current?.pause();
+    setFull(true);
+  };
+  const closeFull = (at?: number) => {
+    setFull(false);
+    if (video.current) {
+      if (at) video.current.currentTime = at;
+      void video.current.play().catch(() => undefined);
+    }
+  };
   return (
-    <div className={`game-hero ${h?.poster || h?.video ? "has-art" : ""}`}>
+    <>
+    <div ref={hero} className={`game-hero ${h?.poster || h?.video ? "has-art" : ""}`}>
       {h?.poster ? <div className="game-hero-poster" style={{ backgroundImage: `url("${h.poster}")` }} /> : null}
       {h?.video ? (
         <video
+          ref={video}
           className={`game-hero-video ${playingVideo ? "on" : ""}`}
           src={h.video}
           autoPlay
@@ -372,12 +406,77 @@ function Hero({ universeId }: { universeId: number }) {
         />
       ) : null}
       <div className="game-hero-fade" />
+    </div>
+    <div className="game-hero-tools">
       {h?.video && playingVideo ? (
-        <button className="round-btn game-hero-mute" onClick={() => setMuted((m) => !m)} aria-label={muted ? t("Unmute") : t("Mute")}>
+        <button className="round-btn" onClick={() => setMuted((m) => !m)} aria-label={muted ? t("Unmute") : t("Mute")}>
           <Icon name={muted ? "speaker-x" : "speaker"} size={18} />
         </button>
       ) : null}
+      {h?.poster || h?.video ? (
+        <button className="round-btn" onClick={openFull} aria-label={t("Full screen")} title={t("Full screen")}>
+          <Icon name="two-arrows-from-center" size={18} />
+        </button>
+      ) : null}
     </div>
+    {full && h ? <HeroFull poster={h.poster} video={h.video} at={video.current?.currentTime ?? 0} muted={muted} onClose={closeFull} /> : null}
+    </>
+  );
+}
+
+/** The game's video (or artwork) on its own, filling the screen. */
+function HeroFull({ poster, video, at, muted, onClose }: { poster?: string | null; video?: string | null; at: number; muted: boolean; onClose: (at?: number) => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  const player = useRef<HTMLVideoElement>(null);
+  const close = useRef(() => undefined as void);
+  close.current = () => onClose(player.current?.currentTime);
+  useEffect(() => {
+    const el = box.current;
+    let entered = false;
+    // Whole screen where the window allows it; otherwise it fills Ruby.
+    el?.requestFullscreen?.().then(() => (entered = true)).catch(() => undefined);
+    const onChange = () => entered && !document.fullscreenElement && close.current();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopImmediatePropagation(); // Escape also means "back" elsewhere
+      close.current();
+    };
+    document.addEventListener("fullscreenchange", onChange);
+    window.addEventListener("keydown", onKey, true);
+    return () => {
+      document.removeEventListener("fullscreenchange", onChange);
+      window.removeEventListener("keydown", onKey, true);
+      if (document.fullscreenElement === el) void document.exitFullscreen().catch(() => undefined);
+    };
+  }, []);
+  return createPortal(
+    <div ref={box} className="hero-full" role="dialog" aria-modal="true" onClick={() => close.current()}>
+      {video ? (
+        <video
+          ref={player}
+          src={video}
+          poster={poster ?? undefined}
+          autoPlay
+          loop
+          controls
+          controlsList="nofullscreen nodownload noremoteplayback"
+          disablePictureInPicture
+          playsInline
+          onLoadedMetadata={(e) => {
+            e.currentTarget.muted = muted;
+            e.currentTarget.currentTime = at;
+          }}
+          onClick={(e) => e.stopPropagation()}
+        />
+      ) : poster ? (
+        <img src={poster} alt="" draggable={false} onClick={(e) => e.stopPropagation()} />
+      ) : null}
+      <button className="round-btn hero-full-close" onClick={() => close.current()} aria-label={t("Close")}>
+        <Icon name="x-small" size={24} />
+      </button>
+    </div>,
+    document.body,
   );
 }
 
@@ -434,7 +533,7 @@ function Events({ universeId, placeId, name }: { universeId: number; placeId: nu
 export function Game({ universeId }: { universeId: number }) {
   const me = useMe();
   const { play, playing, toast } = useUi();
-  const { go, back, canBack } = useNav();
+  const { go } = useNav();
   const qc = useQueryClient();
   const headRef = useRef<HTMLDivElement>(null);
   const [stuck, setStuck] = useState(false);
@@ -531,7 +630,6 @@ export function Game({ universeId }: { universeId: number }) {
   };
   const report = () => win.openRobloxWeb(`https://www.roblox.com/abusereport/asset?id=${g.rootPlaceId}`, t("Report"));
   const openServers = (create = false) => go({ name: "servers", universeId, placeId: g.rootPlaceId, gameName: g.name, ...(create ? { openCreate: true } : {}) });
-  const close = () => (canBack ? back() : go({ name: "home" }));
   const minutes = Math.round((playTime.data?.[String(g.rootPlaceId)]?.totalMs ?? 0) / 60000);
   const lastPlayed = playTime.data?.[String(g.rootPlaceId)]?.lastPlayedAt ?? 0;
   const isPlayingThis = playing?.placeId === g.rootPlaceId;
@@ -598,9 +696,6 @@ export function Game({ universeId }: { universeId: number }) {
       <Hero universeId={universeId} />
 
       <div className={`game-sticky ${stuck ? "on" : ""}`}>
-        <button className="round-btn" onClick={close} aria-label={t("Close")}>
-          <Icon name="x-small" size={22} />
-        </button>
         {playBtn(false)}
         {menus}
         <div className="game-sticky-title">
@@ -608,10 +703,6 @@ export function Game({ universeId }: { universeId: number }) {
           <span>{g.name}</span>
         </div>
       </div>
-
-      <button className="round-btn game-close" onClick={close} aria-label={t("Close")}>
-        <Icon name="x-small" size={22} />
-      </button>
 
       <div className="game-column">
         <div className="game-head" ref={headRef}>

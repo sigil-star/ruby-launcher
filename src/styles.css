@@ -708,7 +708,6 @@ html.reduce-motion .skel { animation-duration: 3s; }
 .game-column { position: relative; z-index: 1; max-width: 680px; margin: 0 auto; }
 .round-btn { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: rgba(var(--glass-rgb), 0.85); color: var(--text); flex: none; }
 .round-btn:hover { background: var(--surface-3); }
-.game-close { position: absolute; top: 14px; left: 18px; z-index: 2; }
 .game-head { display: flex; gap: 18px; align-items: flex-start; margin: 18px 0 16px; }
 .game-head .game-icon { width: 156px; border-radius: calc(14px * var(--round, 1)); overflow: hidden; }
 .game-head-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding-top: 18px; }
@@ -1148,16 +1147,18 @@ html.reduce-motion .friend-bubble.enter, html.reduce-motion .friend-bubble.exit 
 .game-page { --hero-h: clamp(460px, 76vh, 820px); }
 .game-backdrop { display: none; }
 .game-hero { position: absolute; left: 0; right: 0; top: 0; height: var(--hero-h); overflow: hidden; z-index: 0; pointer-events: none; background: var(--bg); }
-.game-hero-poster, .game-hero-video { position: absolute; inset: 0; width: 100%; height: 100%; background-size: cover; background-position: center top; object-fit: cover; }
+.game-hero-poster, .game-hero-video { position: absolute; inset: 0; width: 100%; height: calc(100% - 2px); background-size: cover; background-position: center top; object-fit: cover; }
 .game-hero-poster { animation: fade-in 0.4s both; }
 .game-hero-video { opacity: 0; transition: opacity 0.8s ease; }
 .game-hero-video.on { opacity: 1; }
-.game-hero-fade { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0, 0, 0, 0.15) 0%, rgba(0, 0, 0, 0) 35%, var(--bg) 96%); }
-.game-hero-mute { position: absolute; right: 20px; bottom: 170px; pointer-events: auto; z-index: 2; }
-.game-hero + .game-sticky + .game-close + .game-column { padding-top: calc(var(--hero-h) - 190px); }
+.game-hero-fade { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0, 0, 0, 0.15) 0%, rgba(0, 0, 0, 0) calc(35% + var(--reveal, 0) * 27%), var(--bg) 96%); }
+.game-hero-tools { position: absolute; right: 20px; top: calc(var(--hero-h) - 206px); display: flex; gap: 8px; z-index: 2; }
+.hero-full { position: fixed; inset: 0; z-index: 10000; background: #000; display: grid; place-items: center; animation: fade-in 0.15s both; }
+.hero-full video, .hero-full img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.hero-full-close { position: absolute; top: 18px; right: 18px; }
+.game-page > .game-column { padding-top: calc(var(--hero-h) - 190px); }
 .game-head .game-icon { box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45); }
 .game-maturity { margin-top: -2px; }
-.game-close { position: absolute; z-index: 3; }
 
 /* ── Game events ── */
 .event-cards { display: flex; gap: 12px; padding-bottom: 4px; }
@@ -2190,12 +2191,13 @@ html.has-bg .search { backdrop-filter: blur(10px); }
    into the background instead of ending in a hard line against a see-through colour. */
 html.has-bg .game-hero {
   background: transparent;
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 45%, transparent 97%), linear-gradient(to right, transparent 0%, #000 6%, #000 94%, transparent 100%);
+  --edge: rgba(0, 0, 0, var(--reveal, 0));
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(45% + var(--reveal, 0) * 23%), transparent 97%), linear-gradient(to right, var(--edge) 0%, #000 6%, #000 94%, var(--edge) 100%);
   -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(to bottom, #000 0%, #000 45%, transparent 97%), linear-gradient(to right, transparent 0%, #000 6%, #000 94%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 calc(45% + var(--reveal, 0) * 23%), transparent 97%), linear-gradient(to right, var(--edge) 0%, #000 6%, #000 94%, var(--edge) 100%);
   mask-composite: intersect;
 }
-html.has-bg .game-hero-fade { background: linear-gradient(to bottom, rgba(0, 0, 0, 0.15) 0%, rgba(0, 0, 0, 0) 35%, rgba(var(--bg-rgb), 0.55) 80%); }
+html.has-bg .game-hero-fade { background: linear-gradient(to bottom, rgba(0, 0, 0, 0.15) 0%, rgba(0, 0, 0, 0) calc(35% + var(--reveal, 0) * 29%), rgba(var(--bg-rgb), 0.55) 80%); }
 .license-box { margin: 4px 0 12px; padding: 12px 14px; border-radius: calc(10px * var(--round, 1)); background: var(--surface); }
 .license-box pre { margin: 8px 0 0; max-height: 360px; overflow: auto; white-space: pre-wrap; font: 12px/1.5 Consolas, "Cascadia Mono", monospace; color: var(--text-2); user-select: text; }
 
@@ -2266,6 +2268,12 @@ html.streamer .me-name.pii, html.streamer .robux-chip .pii { filter: blur(5px); 
 .trade-risk.high { background: rgba(247, 75, 75, .12); border-color: rgba(247, 75, 75, .4); }
 .trade-risk li.high { color: #ff9a9a; }
 html:root.theme-light .trade-risk li.high { color: #b42318; }
+/* Warning colours above are pale, made for dark mode; on light surfaces they need darker ones. */
+html:root.theme-light :is(.buy-short, .client-status.warn) { background: rgba(255, 170, 0, .18); color: #7a4600; }
+html:root.theme-light :is(.notice.error, .play-block.age, .play-block.banned, .info-value.neg, .rx-neg, .menu button.danger, .ctx-menu button.danger, .switch-remove) { color: #b42318; }
+html:root.theme-light .demand.d1 { color: #a8440c; }
+html:root.theme-light :is(.demand.d4, .client-status.ok) { color: #0f6e36; }
+html:root.theme-light :is(.fav-btn.on, .fav-star, .name-badge.admin, .client-hero.warn .client-hero-icon) { color: #b27300; }
 .trades-search { width: 100%; margin-bottom: 8px; }
 .trade-row { position: relative; }
 .trade-quick { opacity: 0; }

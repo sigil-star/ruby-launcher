@@ -2658,7 +2658,7 @@ dependencies = [
 
 [[package]]
 name = "ruby-setup"
-version = "1.0.26"
+version = "1.0.27"
 dependencies = [
  "brotli-decompressor 4.0.3",
  "dirs 5.0.1",

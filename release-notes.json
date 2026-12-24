@@ -137,5 +137,10 @@
   ],
   "1.0.26": [
     "Banned accounts are marked on profiles, friends, Home and chat"
+  ],
+  "1.0.27": [
+    "Game pages: the video at the top gets clearer as you scroll up, and has a full screen button",
+    "Game pages have one way back instead of two",
+    "Warning text is easy to read in light mode"
   ]
 }

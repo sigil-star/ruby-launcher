@@ -148,7 +148,7 @@ function PurchaseDialogInner({
             {t("Cancel")}
           </button>
         </div>
-        {!free ? (
+        {!free && short <= 0 ? (
           <div className="buy-balance muted small">
             {interp(t("Balance after purchase: {balance}"), { balance: <Robux amount={Math.max(0, balance - price - extra)} size={12} /> })}
           </div>
