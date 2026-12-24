@@ -90,6 +90,13 @@ fn normalize_conversation_row(row: &Value) -> Option<Value> {
         }
     }
 
+    // Roblox withholds removed messages; don't show or look up their text.
+    let last_hidden = last_raw.get("visibility").and_then(|v| v.as_str()) == Some("hidden")
+        || last_raw.get("is_deleted").and_then(|v| v.as_bool()).unwrap_or(false);
+    if last_hidden {
+        last_message_text.clear();
+    }
+
     let unread = row
         .get("unreadCount")
         .or_else(|| row.get("unread_count"))
@@ -107,6 +114,7 @@ fn normalize_conversation_row(row: &Value) -> Option<Value> {
         "participants": participants,
         "createdBy": row.get("createdBy").or_else(|| row.get("created_by")).and_then(|v| v.as_i64()),
         "lastMessage": last_message_text,
+        "lastMessageHidden": last_hidden,
         "updatedAt": row.get("updatedAt").or_else(|| row.get("updated_at")).and_then(|v| v.as_str()).unwrap_or(""),
         "lastMessageAt": last_raw.get("createdAt").or_else(|| last_raw.get("created_at")).and_then(|v| v.as_str()).unwrap_or(""),
         "lastMessageSenderUserId": last_raw.get("senderUserId").or_else(|| last_raw.get("sender_user_id")).and_then(|v| v.as_i64()),
@@ -589,6 +597,7 @@ pub async fn chat_list_threads(
             if let Some(arr) = payload.get_mut("conversations").and_then(|v| v.as_array_mut()) {
                 let need: Vec<String> = arr
                     .iter()
+                    .filter(|row| row.get("lastMessageHidden").and_then(|v| v.as_bool()) != Some(true))
                     .filter(|row| {
                         row.get("lastMessage")
                             .and_then(|v| v.as_str())

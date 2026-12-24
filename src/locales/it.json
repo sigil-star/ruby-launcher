@@ -1592,5 +1592,21 @@
   "Recent purchases": "Acquisti recenti",
   "Free: {name}": "Gratis: {name}",
   "Up to {pct}% more Robux": "Fino al {pct}% di Robux in più",
-  "Robux returned": "Robux restituiti"
+  "Robux returned": "Robux restituiti",
+  "Roblox's filter blocked this text. Change it and try again.": "Il filtro di Roblox ha bloccato questo testo. Modificalo e riprova.",
+  "Saved, but Roblox's filter hid part of it with #.": "Salvato, ma il filtro di Roblox ne ha nascosto una parte con #.",
+  "Your message is too long.": "Il tuo messaggio è troppo lungo.",
+  "Roblox's filter blocked this message, so it wasn't sent. Change it and try again.": "Il filtro di Roblox ha bloccato questo messaggio, quindi non è stato inviato. Modificalo e riprova.",
+  "That display name can't be used.": "Questo nome visualizzato non può essere usato.",
+  "You changed your display name recently. Roblox allows one change every 7 days.": "Hai cambiato il nome visualizzato di recente. Roblox consente una modifica ogni 7 giorni.",
+  "Roblox doesn't allow this name. Try another one.": "Roblox non consente questo nome. Provane un altro.",
+  "That name is too short.": "Questo nome è troppo corto.",
+  "That name is too long.": "Questo nome è troppo lungo.",
+  "That name has characters Roblox doesn't allow.": "Questo nome contiene caratteri che Roblox non consente.",
+  "Roblox didn't accept that nickname. Avoid full names and offensive words.": "Roblox non ha accettato questo soprannome. Evita nomi completi e parole offensive.",
+  "This message is not available": "Questo messaggio non è disponibile",
+  "Hidden by Roblox's filter": "Nascosto dal filtro di Roblox",
+  "Roblox needs you to read a notice before you can chat again.": "Devi leggere un avviso di Roblox prima di poter chattare di nuovo.",
+  "Roblox paused your chat until {date}.": "Roblox ha sospeso la tua chat fino al {date}.",
+  "Roblox paused this chat until {date}.": "Roblox ha sospeso questa chat fino al {date}."
 }

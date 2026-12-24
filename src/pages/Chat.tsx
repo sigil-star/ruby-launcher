@@ -3,8 +3,10 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   addChatMembers,
   chatMessages,
+  chatPause,
   chatThreads,
   markConversationsRead,
+  messageHidden,
   olderChatMessages,
   sendChat,
   sendTrustedFriendRequest,
@@ -23,6 +25,8 @@ import { useFriends } from "./Home";
 import { friendlyError } from "./People";
 import { fmtDate, t } from "../lib/i18n";
 import { shiftScroll } from "../lib/smoothScroll";
+import { fullyHidden, ModeratedError } from "../lib/textModeration";
+import { win } from "../lib/ipc";
 
 type Names = Map<number, { name?: string; displayName: string; hasVerifiedBadge?: boolean }>;
 
@@ -330,7 +334,7 @@ function ReplyQuote({ target, names, mine }: { target?: ChatMessage; names: Name
   return (
     <div className={`reply-quote ${mine ? "mine" : ""}`}>
       <span className="reply-who">{who}</span>
-      <span className="reply-snip">{target.content}</span>
+      <span className="reply-snip">{messageHidden(target) ? t("This message is not available") : target.content}</span>
     </div>
   );
 }
@@ -394,6 +398,8 @@ function Thread({ c, names }: { c: Conversation; names: Names }) {
   const qc = useQueryClient();
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
+  /** The text Roblox just refused: sending it again unchanged would only count against you. */
+  const [blocked, setBlocked] = useState<{ text: string; why: string } | null>(null);
   const [showDetails, setShowDetails] = useState(false);
   const [bannerOff, setBannerOff] = useState(false);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
@@ -410,6 +416,18 @@ function Thread({ c, names }: { c: Conversation; names: Names }) {
     queryFn: () => trustedStatus(other),
     enabled: c.type === "direct" && !!other,
   });
+  // Roblox can pause your chat for a while after blocked messages.
+  const pauseQ = useQuery({
+    queryKey: ["chatPause", c.id],
+    queryFn: () => chatPause(c.id),
+    retry: false,
+    staleTime: 30_000,
+    refetchInterval: (query) => {
+      const until = query.state.data?.until;
+      return until ? Math.min(120_000, Math.max(1_000, Date.parse(until) - Date.now() + 500)) : 120_000;
+    },
+  });
+  const pause = pauseQ.data ?? null;
   const byId = useMemo(() => new Map(messages.map((m) => [m.id, m])), [messages]);
   // Messages present on first load appear at once; only newly arriving ones animate in.
   const seen = useRef(new Set<string>());
@@ -469,6 +487,11 @@ function Thread({ c, names }: { c: Conversation; names: Names }) {
     }
     scrolled.current = true;
   }, [last?.id, c.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A notice above the message box takes room from the list: keep the newest message in view.
+  const notice = pause ? "pause" : blocked?.why;
+  useLayoutEffect(() => {
+    if (notice && nearBottom.current) bottom.current?.scrollIntoView({ block: "end" });
+  }, [notice]);
   // A new conversation starts at its latest message.
   useEffect(() => {
     scrolled.current = false;
@@ -482,6 +505,7 @@ function Thread({ c, names }: { c: Conversation; names: Names }) {
 
   const onType = (v: string) => {
     setDraft(v);
+    if (blocked && v.trim() !== blocked.text) setBlocked(null);
     const now = Date.now();
     if (v && now - lastTyping.current > 3000) {
       lastTyping.current = now;
@@ -491,7 +515,7 @@ function Thread({ c, names }: { c: Conversation; names: Names }) {
 
   const send = async () => {
     const text = draft.trim();
-    if (!text || sending) return;
+    if (!text || sending || pause || blocked?.text === text) return;
     setSending(true);
     try {
       await sendChat(c.id, text, replyTo?.id);
@@ -500,7 +524,9 @@ function Thread({ c, names }: { c: Conversation; names: Names }) {
       await q.refetch();
       qc.invalidateQueries({ queryKey: ["chatThreads"] });
     } catch (e) {
-      toast(t("Message not sent: {error}", { error: friendlyError(e) }), "error");
+      if (e instanceof ModeratedError) setBlocked({ text, why: e.message });
+      else toast(t("Message not sent: {error}", { error: friendlyError(e) }), "error");
+      void pauseQ.refetch();
     } finally {
       setSending(false);
     }
@@ -602,6 +628,7 @@ function Thread({ c, names }: { c: Conversation; names: Names }) {
               const prev = messages[i - 1];
               const divider = !prev || bigGap(prev.createdAt, m.createdAt) ? timeLabel(m.createdAt) : null;
               const groupStart = !prev || prev.senderUserId !== m.senderUserId || !!divider || !!m.repliesTo;
+              const gone = messageHidden(m);
               const showSender = !mine && c.type === "group" && groupStart;
               return (
                 <div key={m.id} className={seen.current.has(m.id) ? "" : "msg-in"}>
@@ -614,7 +641,7 @@ function Thread({ c, names }: { c: Conversation; names: Names }) {
                       {showSender ? <div className="sender">{names.get(m.senderUserId)?.displayName}</div> : null}
                       {m.repliesTo ? <ReplyQuote target={byId.get(m.repliesTo)} names={names} mine={mine} /> : null}
                       <div className="bubble-line">
-                        {mine ? (
+                        {mine && !gone ? (
                           <button
                             className="bubble-action"
                             title={t("Reply")}
@@ -626,10 +653,16 @@ function Thread({ c, names }: { c: Conversation; names: Names }) {
                             <Icon name="arrow-curl-to-left" size={16} />
                           </button>
                         ) : null}
-                        <div className="bubble" title={fmtDate(new Date(m.createdAt), { dateStyle: "medium", timeStyle: "short" })}>
-                          {m.content}
+                        <div className={`bubble ${gone ? "gone" : ""}`} title={fmtDate(new Date(m.createdAt), { dateStyle: "medium", timeStyle: "short" })}>
+                          {gone ? (
+                            <>
+                              <Icon name="lock" size={16} /> {t("This message is not available")}
+                            </>
+                          ) : (
+                            m.content
+                          )}
                         </div>
-                        {!mine ? (
+                        {!mine && !gone ? (
                           <button
                             className="bubble-action"
                             title={t("Reply")}
@@ -642,6 +675,7 @@ function Thread({ c, names }: { c: Conversation; names: Names }) {
                           </button>
                         ) : null}
                       </div>
+                      {!gone && fullyHidden(m.content) ? <div className="bubble-note">{t("Hidden by Roblox's filter")}</div> : null}
                     </div>
                   </div>
                 </div>
@@ -664,6 +698,28 @@ function Thread({ c, names }: { c: Conversation; names: Names }) {
           <button className="icon-btn" onClick={() => setReplyTo(null)} aria-label={t("Cancel reply")}>
             <Icon name="x-small" size={18} />
           </button>
+        </div>
+      ) : null}
+      {pause ? (
+        <div className="chat-alert" role="status">
+          <Icon name="triangle-exclamation" size={18} />
+          <span>
+            {pause.mustRead
+              ? t("Roblox needs you to read a notice before you can chat again.")
+              : pause.scope === "account"
+                ? t("Roblox paused your chat until {date}.", { date: fmtDate(new Date(pause.until!), { dateStyle: "medium", timeStyle: "short" }) })
+                : t("Roblox paused this chat until {date}.", { date: fmtDate(new Date(pause.until!), { dateStyle: "medium", timeStyle: "short" }) })}
+          </span>
+          {pause.mustRead ? (
+            <button className="btn btn-secondary btn-small" onClick={() => win.showRobloxPage("https://www.roblox.com/home", "Roblox")}>
+              {t("Open")}
+            </button>
+          ) : null}
+        </div>
+      ) : blocked ? (
+        <div className="chat-alert error" role="alert">
+          <Icon name="triangle-exclamation" size={18} />
+          <span>{blocked.why}</span>
         </div>
       ) : null}
       <form
@@ -691,6 +747,7 @@ function Thread({ c, names }: { c: Conversation; names: Names }) {
         <input
           ref={input}
           value={draft}
+          disabled={!!pause}
           onChange={(e) => onType(e.target.value)}
           placeholder={
             replyTo
@@ -699,7 +756,7 @@ function Thread({ c, names }: { c: Conversation; names: Names }) {
           }
           maxLength={500}
         />
-        <button className="icon-btn" type="submit" disabled={!draft.trim() || sending} aria-label={t("Send")}>
+        <button className="icon-btn" type="submit" disabled={!draft.trim() || sending || !!pause || blocked?.text === draft.trim()} aria-label={t("Send")}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
             <path d="M3 11.5 21 3l-6.5 18-3-7.5z" />
             <path d="m11.5 13.5 4-4" strokeLinecap="round" />
@@ -842,7 +899,7 @@ export function Chat({ conversationId, withUserId }: { conversationId?: string; 
                   <div className="convo-text">
                     <div className="person-name">{title(c, names, me.id)}</div>
                     <div className={`ellipsis ${c.unreadCount > 0 ? "unread-text" : "muted"}`}>
-                      {c.lastMessage}
+                      {c.lastMessageHidden ? t("This message is not available") : c.lastMessage}
                       {c.lastMessageAt || c.updatedAt ? ` · ${ago(c.lastMessageAt || c.updatedAt)}` : ""}
                     </div>
                   </div>

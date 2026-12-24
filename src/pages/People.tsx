@@ -54,11 +54,13 @@ import { profileHeader } from "../lib/social";
 import { canViewInventory, primaryGroup, robloxBadges, userBadges, userSocialLinks, usernameHistory } from "../lib/social";
 import { hasPremium } from "../lib/account";
 import { t, fmtDate } from "../lib/i18n";
+import { ModeratedError } from "../lib/textModeration";
 
 const statusLabel = (s: number) => [t("Offline"), t("Online"), t("In experience"), t("In Studio")][s];
 
 /** Turn Roblox's terse errors into something a person can act on. */
 export function friendlyError(e: unknown): string {
+  if (e instanceof ModeratedError) return e.message;
   const msg = e instanceof Error ? e.message : String(e);
   if (/challenge|captcha|verif/i.test(msg)) return t("Roblox wants a quick verification for this. Do it once on roblox.com, then it'll work here.");
   if (/flood|too many|429/i.test(msg)) return t("You're doing that too fast. Wait a moment and try again.");

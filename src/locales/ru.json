@@ -1592,5 +1592,21 @@
   "Recent purchases": "Недавние покупки",
   "Free: {name}": "Бесплатно: {name}",
   "Up to {pct}% more Robux": "До {pct}% больше Robux",
-  "Robux returned": "Robux возвращены"
+  "Robux returned": "Robux возвращены",
+  "Roblox's filter blocked this text. Change it and try again.": "Фильтр Roblox заблокировал этот текст. Измените его и попробуйте снова.",
+  "Saved, but Roblox's filter hid part of it with #.": "Сохранено, но фильтр Roblox скрыл часть текста знаками #.",
+  "Your message is too long.": "Сообщение слишком длинное.",
+  "Roblox's filter blocked this message, so it wasn't sent. Change it and try again.": "Фильтр Roblox заблокировал это сообщение, поэтому оно не отправлено. Измените его и попробуйте снова.",
+  "That display name can't be used.": "Это отображаемое имя нельзя использовать.",
+  "You changed your display name recently. Roblox allows one change every 7 days.": "Вы недавно меняли отображаемое имя. Roblox разрешает одно изменение раз в 7 дней.",
+  "Roblox doesn't allow this name. Try another one.": "Roblox не разрешает это имя. Попробуйте другое.",
+  "That name is too short.": "Это имя слишком короткое.",
+  "That name is too long.": "Это имя слишком длинное.",
+  "That name has characters Roblox doesn't allow.": "В этом имени есть символы, которые Roblox не разрешает.",
+  "Roblox didn't accept that nickname. Avoid full names and offensive words.": "Roblox не принял это прозвище. Не используйте полные имена и оскорбительные слова.",
+  "This message is not available": "Это сообщение недоступно",
+  "Hidden by Roblox's filter": "Скрыто фильтром Roblox",
+  "Roblox needs you to read a notice before you can chat again.": "Чтобы снова общаться в чате, нужно прочитать уведомление Roblox.",
+  "Roblox paused your chat until {date}.": "Roblox приостановил ваш чат до {date}.",
+  "Roblox paused this chat until {date}.": "Roblox приостановил этот чат до {date}."
 }

@@ -1592,5 +1592,21 @@
   "Recent purchases": "Нещодавні покупки",
   "Free: {name}": "Безкоштовно: {name}",
   "Up to {pct}% more Robux": "До {pct}% більше Robux",
-  "Robux returned": "Robux повернено"
+  "Robux returned": "Robux повернено",
+  "Roblox's filter blocked this text. Change it and try again.": "Фільтр Roblox заблокував цей текст. Змініть його й спробуйте ще раз.",
+  "Saved, but Roblox's filter hid part of it with #.": "Збережено, але фільтр Roblox приховав частину знаками #.",
+  "Your message is too long.": "Повідомлення задовге.",
+  "Roblox's filter blocked this message, so it wasn't sent. Change it and try again.": "Фільтр Roblox заблокував це повідомлення, тому його не надіслано. Змініть його й спробуйте ще раз.",
+  "That display name can't be used.": "Це відображуване ім'я не можна використати.",
+  "You changed your display name recently. Roblox allows one change every 7 days.": "Ви нещодавно змінювали відображуване ім'я. Roblox дозволяє одну зміну раз на 7 днів.",
+  "Roblox doesn't allow this name. Try another one.": "Roblox не дозволяє це ім'я. Спробуйте інше.",
+  "That name is too short.": "Це ім'я закоротке.",
+  "That name is too long.": "Це ім'я задовге.",
+  "That name has characters Roblox doesn't allow.": "У цьому імені є символи, які Roblox не дозволяє.",
+  "Roblox didn't accept that nickname. Avoid full names and offensive words.": "Roblox не прийняв це прізвисько. Уникайте повних імен та образливих слів.",
+  "This message is not available": "Це повідомлення недоступне",
+  "Hidden by Roblox's filter": "Приховано фільтром Roblox",
+  "Roblox needs you to read a notice before you can chat again.": "Щоб знову спілкуватися в чаті, потрібно прочитати сповіщення Roblox.",
+  "Roblox paused your chat until {date}.": "Roblox призупинив ваш чат до {date}.",
+  "Roblox paused this chat until {date}.": "Roblox призупинив цей чат до {date}."
 }

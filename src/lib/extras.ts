@@ -1,4 +1,5 @@
 import { call, rbx } from "./ipc";
+import { sendText } from "./textModeration";
 import { t } from "./i18n";
 
 export type Resale = {
@@ -75,17 +76,19 @@ export async function saveCurrentOutfit(name: string): Promise<void> {
     scales: unknown;
     playerAvatarType: string;
   }>("https://avatar.roblox.com/v2/avatar/avatar");
-  await rbx("https://avatar.roblox.com/v2/outfits/create", {
-    method: "POST",
-    body: {
-      name,
-      bodyColor3s: a.bodyColor3s,
-      assets: a.assets.map((x) => (x.meta ? { id: x.id, meta: x.meta } : { id: x.id })),
-      scale: a.scales,
-      playerAvatarType: a.playerAvatarType,
-      outfitType: "Avatar",
-    },
-  });
+  await sendText(
+    rbx("https://avatar.roblox.com/v2/outfits/create", {
+      method: "POST",
+      body: {
+        name,
+        bodyColor3s: a.bodyColor3s,
+        assets: a.assets.map((x) => (x.meta ? { id: x.id, meta: x.meta } : { id: x.id })),
+        scale: a.scales,
+        playerAvatarType: a.playerAvatarType,
+        outfitType: "Avatar",
+      },
+    }),
+  );
 }
 
 export async function peopleYouMayKnow(): Promise<number[]> {

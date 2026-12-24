@@ -125,7 +125,7 @@ export function DesktopNotifyWatcher() {
       if (c.unreadCount > 0 && was && was !== (c.lastMessageAt || c.updatedAt)) {
         const other = c.type === "direct" ? c.participants.find((p) => p !== me.id) : undefined;
         const hide = streamerMode();
-        void push({ kind: "message", title: hide ? t("New message") : c.title || t("New message"), body: hide ? t("Open Ruby to read it.") : c.lastMessage || t("Sent a message"), userId: hide ? undefined : other, target: { action: "chat", conversationId: c.id }, actionLabel: t("Reply") });
+        void push({ kind: "message", title: hide ? t("New message") : c.title || t("New message"), body: hide ? t("Open Ruby to read it.") : c.lastMessageHidden ? t("This message is not available") : c.lastMessage || t("Sent a message"), userId: hide ? undefined : other, target: { action: "chat", conversationId: c.id }, actionLabel: t("Reply") });
       }
     }
   }, [chats.data]); // eslint-disable-line react-hooks/exhaustive-deps

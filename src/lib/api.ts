@@ -1,6 +1,7 @@
 import { call, rbx, RobloxError } from "./ipc";
 import { noteBought } from "./bought";
 import { t } from "./i18n";
+import { isTextRefusal, ModeratedError, partlyHidden, sendText } from "./textModeration";
 
 export type Me = {
   id?: number;
@@ -642,10 +643,12 @@ export async function privateServerSettings(universeId: number): Promise<Private
 
 /** Buys a private server (a Robux subscription) — only called after the user confirms. */
 export const createPrivateServer = (universeId: number, name: string, expectedPrice: number) =>
-  rbx<{ id?: number; vipServerId?: number; accessCode?: string }>(`https://games.roblox.com/v1/games/vip-servers/${universeId}`, {
-    method: "POST",
-    body: { name, expectedPrice, idempotencyKey: crypto.randomUUID() },
-  });
+  sendText(
+    rbx<{ id?: number; vipServerId?: number; accessCode?: string }>(`https://games.roblox.com/v1/games/vip-servers/${universeId}`, {
+      method: "POST",
+      body: { name, expectedPrice, idempotencyKey: crypto.randomUUID() },
+    }),
+  );
 
 /** The launcher's job argument for a private server (see launch.rs `parse_private`). */
 export const privateJoinToken = (accessCode: string, linkCode = "") => `private:${accessCode}:${linkCode}`;
@@ -966,13 +969,18 @@ export type Conversation = {
   type: "direct" | "group";
   participants: number[];
   lastMessage: string;
+  /** Roblox withheld the newest message ("This message is not available"). */
+  lastMessageHidden?: boolean;
   unreadCount: number;
   updatedAt: string;
   lastMessageAt: string;
 };
 
 /** `type` is "system" for Roblox notices (e.g. "You unlocked chat without filters"), which have no sender. */
-export type ChatMessage = { id: string; content: string; senderUserId: number; createdAt: string; repliesTo?: string | null; type?: string };
+export type ChatMessage = { id: string; content: string; senderUserId: number; createdAt: string; repliesTo?: string | null; type?: string; visibility?: string; is_deleted?: boolean };
+
+/** Roblox keeps a removed message's place in the chat but not its text. */
+export const messageHidden = (m: ChatMessage) => m.visibility === "hidden" || !!m.is_deleted || !m.content;
 
 export async function chatThreads(cursor = "") {
   const page = await call<{ ok: boolean; error?: string; conversations: Conversation[]; nextCursor: string }>("chatListThreads", cursor);
@@ -1000,21 +1008,49 @@ const CHAT = "https://apis.roblox.com/platform-chat-api/v1";
  * data), but its send shape isn't documented — so if Roblox rejects a reply we resend
  * it as a plain message rather than losing it.
  */
-export async function sendChat(conversationId: string, content: string, repliesTo?: string) {
+export async function sendChat(conversationId: string, content: string, repliesTo?: string): Promise<void> {
+  const post = async (message: Record<string, string>) => {
+    let res: { messages?: { status?: string }[] } | null;
+    try {
+      res = await rbx(`${CHAT}/send-messages`, { method: "POST", body: { conversation_id: conversationId, messages: [message] } });
+    } catch (e) {
+      if (isTextRefusal(e)) throw blockedMessage();
+      if (e instanceof RobloxError && /texttoolong/i.test(e.message)) throw new Error(t("Your message is too long."));
+      throw e;
+    }
+    // A blocked message still answers 200; only its status says it was never delivered.
+    const status = res?.messages?.[0]?.status?.toLowerCase();
+    if (status === "moderated") throw blockedMessage();
+    if (status === "failed") throw new Error(t("Roblox didn't accept that."));
+  };
   if (repliesTo) {
     try {
-      return await rbx(`${CHAT}/send-messages`, {
-        method: "POST",
-        body: { conversation_id: conversationId, messages: [{ content, replies_to: repliesTo }] },
-      });
+      return await post({ content, replies_to: repliesTo });
     } catch (e) {
-      if (!(e instanceof RobloxError) || e.status >= 500 || e.status === 401) throw e;
+      // Only a reply Roblox can't read is worth resending; a block, pause or rate limit isn't.
+      if (!(e instanceof RobloxError) || ![400, 404, 422].includes(e.status)) throw e;
     }
   }
-  return rbx(`${CHAT}/send-messages`, {
-    method: "POST",
-    body: { conversation_id: conversationId, messages: [{ content }] },
-  });
+  return post({ content });
+}
+const blockedMessage = () => new ModeratedError(t("Roblox's filter blocked this message, so it wasn't sent. Change it and try again."));
+
+type TimeoutRange = { start_time?: string | null; end_time?: string | null; requires_acknowledgement?: boolean } | null;
+/** `until`: when you can write again. `mustRead`: Roblox wants you to read a notice first. */
+export type ChatPause = { scope: "account" | "chat"; until: string | null; mustRead: boolean };
+
+/** Whether Roblox has paused chat for you, everywhere or in this conversation. */
+export async function chatPause(conversationId: string): Promise<ChatPause | null> {
+  const r = await rbx<{ user_timeout_range?: TimeoutRange; conversation_timeout_ranges?: { id?: string | number; timeout_range?: TimeoutRange }[] | null }>(
+    `${CHAT}/get-chat-moderation-statuses`,
+    { method: "POST", body: { ids: [conversationId] } },
+  );
+  const end = (x?: TimeoutRange) => (x?.end_time && Date.parse(x.end_time) > Date.now() ? x.end_time : null);
+  const user = end(r.user_timeout_range);
+  const mustRead = !!r.user_timeout_range?.requires_acknowledgement;
+  if (user || mustRead) return { scope: "account", until: user, mustRead };
+  const here = end(r.conversation_timeout_ranges?.find((c) => String(c.id) === conversationId)?.timeout_range);
+  return here ? { scope: "chat", until: here, mustRead: false } : null;
 }
 
 /** Open (or create) a one-to-one conversation with a user. Returns the conversation id. */
@@ -1030,11 +1066,21 @@ export async function startConversation(userId: number): Promise<string> {
 
 /** Create a group chat. Returns the conversation id. */
 export async function startGroupChat(name: string, userIds: number[]): Promise<string> {
-  const res = await rbx<{ conversations: { id: string }[] }>(`${CHAT}/create-conversations`, {
-    method: "POST",
-    body: { conversations: [{ type: "group", name, participant_user_ids: userIds }], include_user_data: true },
+  const create = async (title: string) => {
+    const res = await rbx<{ conversations: { id?: string; status?: string }[] }>(`${CHAT}/create-conversations`, {
+      method: "POST",
+      body: { conversations: [{ type: "group", name: title, participant_user_ids: userIds }], include_user_data: true },
+    });
+    const c = res.conversations?.[0];
+    if (!c?.id && c?.status?.toLowerCase() === "moderated") throw new ModeratedError();
+    return c?.id;
+  };
+  const plain = t("Group chat");
+  // Ruby makes the name out of your friends' names; if the filter dislikes it, use a plain one.
+  const id = await create(name).catch((e) => {
+    if (name !== plain && isTextRefusal(e)) return create(plain);
+    throw e;
   });
-  const id = res.conversations?.[0]?.id;
   if (!id) throw new Error(t("Roblox didn't return a conversation."));
   return id;
 }
@@ -1589,8 +1635,12 @@ export async function userStore(userId: number): Promise<CatalogItem[]> {
   return res.data ?? [];
 }
 
-export const updateDescription = (description: string) =>
-  rbx("https://users.roblox.com/v1/description", { method: "POST", body: { description } });
+/** Saves your bio. True when Roblox kept it but hid part of it with #. */
+export async function updateDescription(userId: number, description: string): Promise<boolean> {
+  await sendText(rbx("https://users.roblox.com/v1/description", { method: "POST", body: { description } }));
+  const saved = await user(userId).catch(() => null);
+  return partlyHidden(description, saved?.description);
+}
 
 export type ItemDetail = CatalogItem & { description?: string; creatorTargetId?: number; creatorType?: string };
 

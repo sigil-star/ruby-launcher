@@ -1592,5 +1592,21 @@
   "Recent purchases": "Mga kamakailang binili",
   "Free: {name}": "Libre: {name}",
   "Up to {pct}% more Robux": "Hanggang {pct}% dagdag na Robux",
-  "Robux returned": "Ibinalik na Robux"
+  "Robux returned": "Ibinalik na Robux",
+  "Roblox's filter blocked this text. Change it and try again.": "Na-block ng filter ng Roblox ang text na ito. Baguhin ito at subukan ulit.",
+  "Saved, but Roblox's filter hid part of it with #.": "Na-save, pero tinakpan ng filter ng Roblox ng # ang ilang bahagi.",
+  "Your message is too long.": "Masyadong mahaba ang mensahe mo.",
+  "Roblox's filter blocked this message, so it wasn't sent. Change it and try again.": "Na-block ng filter ng Roblox ang mensaheng ito, kaya hindi ito naipadala. Baguhin ito at subukan ulit.",
+  "That display name can't be used.": "Hindi magagamit ang display name na iyon.",
+  "You changed your display name recently. Roblox allows one change every 7 days.": "Kamakailan mo lang pinalitan ang display name mo. Isang palit lang kada 7 araw ang pinapayagan ng Roblox.",
+  "Roblox doesn't allow this name. Try another one.": "Hindi pinapayagan ng Roblox ang pangalang ito. Sumubok ng iba.",
+  "That name is too short.": "Masyadong maikli ang pangalang iyon.",
+  "That name is too long.": "Masyadong mahaba ang pangalang iyon.",
+  "That name has characters Roblox doesn't allow.": "May mga character ang pangalang iyon na hindi pinapayagan ng Roblox.",
+  "Roblox didn't accept that nickname. Avoid full names and offensive words.": "Hindi tinanggap ng Roblox ang palayaw na iyon. Iwasan ang buong pangalan at mga nakakasakit na salita.",
+  "This message is not available": "Hindi available ang mensaheng ito",
+  "Hidden by Roblox's filter": "Itinago ng filter ng Roblox",
+  "Roblox needs you to read a notice before you can chat again.": "Kailangan mong basahin ang isang abiso ng Roblox bago ka makapag-chat ulit.",
+  "Roblox paused your chat until {date}.": "Pinahinto ng Roblox ang chat mo hanggang {date}.",
+  "Roblox paused this chat until {date}.": "Pinahinto ng Roblox ang chat na ito hanggang {date}."
 }

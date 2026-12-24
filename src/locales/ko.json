@@ -1592,5 +1592,21 @@
   "Recent purchases": "최근 구매",
   "Free: {name}": "무료: {name}",
   "Up to {pct}% more Robux": "Robux 최대 {pct}% 추가",
-  "Robux returned": "반환된 Robux"
+  "Robux returned": "반환된 Robux",
+  "Roblox's filter blocked this text. Change it and try again.": "Roblox 필터가 이 텍스트를 차단했습니다. 수정한 후 다시 시도하세요.",
+  "Saved, but Roblox's filter hid part of it with #.": "저장했지만 Roblox 필터가 일부를 #으로 가렸습니다.",
+  "Your message is too long.": "메시지가 너무 깁니다.",
+  "Roblox's filter blocked this message, so it wasn't sent. Change it and try again.": "Roblox 필터가 이 메시지를 차단하여 전송되지 않았습니다. 수정한 후 다시 시도하세요.",
+  "That display name can't be used.": "사용할 수 없는 표시 이름입니다.",
+  "You changed your display name recently. Roblox allows one change every 7 days.": "최근에 표시 이름을 변경했습니다. Roblox에서는 7일에 한 번만 변경할 수 있습니다.",
+  "Roblox doesn't allow this name. Try another one.": "Roblox에서 허용하지 않는 이름입니다. 다른 이름을 사용해 보세요.",
+  "That name is too short.": "이름이 너무 짧습니다.",
+  "That name is too long.": "이름이 너무 깁니다.",
+  "That name has characters Roblox doesn't allow.": "Roblox에서 허용하지 않는 문자가 이름에 있습니다.",
+  "Roblox didn't accept that nickname. Avoid full names and offensive words.": "Roblox에서 이 별명을 허용하지 않았습니다. 실명 전체나 불쾌한 단어는 피하세요.",
+  "This message is not available": "이 메시지를 볼 수 없습니다",
+  "Hidden by Roblox's filter": "Roblox 필터에 의해 숨겨짐",
+  "Roblox needs you to read a notice before you can chat again.": "다시 채팅하려면 Roblox의 공지를 읽어야 합니다.",
+  "Roblox paused your chat until {date}.": "Roblox가 {date}까지 채팅을 일시 중지했습니다.",
+  "Roblox paused this chat until {date}.": "Roblox가 {date}까지 이 채팅을 일시 중지했습니다."
 }

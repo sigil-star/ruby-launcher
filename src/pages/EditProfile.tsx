@@ -13,6 +13,7 @@ import {
   saveThumbnailCustomization,
   setDisplayName,
   thumbnailCustomizations,
+  displayNameError,
   validateDisplayName,
   type HeadshotCamera,
 } from "../lib/profileEdit";
@@ -21,6 +22,7 @@ import { useMe, useNav, useUi } from "../app/store";
 import { AvatarRig } from "../components/AvatarRig";
 import { Headshot, Icon, Skel, Spinner, Thumb } from "../components/ui";
 import { friendlyError } from "./People";
+import { partlyHiddenNote } from "../lib/textModeration";
 import { t } from "../lib/i18n";
 
 export function EditProfile() {
@@ -113,7 +115,7 @@ function NameDialog({ initial, onClose }: { initial: string; onClose: () => void
       qc.invalidateQueries({ queryKey: ["user", me.id] });
       onClose();
     } catch (e) {
-      setErr(friendlyError(e));
+      setErr(displayNameError(e) ?? friendlyError(e));
       setBusy(false);
     }
   };
@@ -139,23 +141,25 @@ function AboutDialog({ initial, onClose }: { initial: string; onClose: () => voi
   const qc = useQueryClient();
   const { toast } = useUi();
   const [text, setText] = useState(initial);
+  const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const save = async () => {
     setBusy(true);
     try {
-      await updateDescription(text);
-      toast(t("Profile updated."));
+      const hidden = await updateDescription(me.id!, text);
+      toast(hidden ? partlyHiddenNote() : t("Profile updated."), hidden ? "error" : undefined);
       qc.invalidateQueries({ queryKey: ["user", me.id] });
       onClose();
     } catch (e) {
-      toast(friendlyError(e), "error");
+      setErr(friendlyError(e));
       setBusy(false);
     }
   };
   return (
     <Dialog title={t("About")}>
-      <textarea className="bio-input" value={text} maxLength={1000} rows={6} autoFocus onChange={(e) => setText(e.target.value)} />
+      <textarea className="bio-input" value={text} maxLength={1000} rows={6} autoFocus onChange={(e) => (setText(e.target.value), setErr(null))} />
       <div className="muted small bio-count">{text.length}/1000</div>
+      {err ? <div className="error-text" role="alert">{err}</div> : null}
       <div className="buy-actions">
         <button className="btn btn-primary btn-block" onClick={save} disabled={busy}>
           {busy ? <Spinner size={18} /> : t("Save")}

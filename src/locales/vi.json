@@ -1592,5 +1592,21 @@
   "Recent purchases": "Mua gần đây",
   "Free: {name}": "Miễn phí: {name}",
   "Up to {pct}% more Robux": "Thêm tới {pct}% Robux",
-  "Robux returned": "Robux được hoàn lại"
+  "Robux returned": "Robux được hoàn lại",
+  "Roblox's filter blocked this text. Change it and try again.": "Bộ lọc của Roblox đã chặn nội dung này. Hãy sửa lại rồi thử lại.",
+  "Saved, but Roblox's filter hid part of it with #.": "Đã lưu, nhưng bộ lọc của Roblox đã ẩn một phần bằng dấu #.",
+  "Your message is too long.": "Tin nhắn của bạn quá dài.",
+  "Roblox's filter blocked this message, so it wasn't sent. Change it and try again.": "Bộ lọc của Roblox đã chặn tin nhắn này nên tin chưa được gửi. Hãy sửa lại rồi thử lại.",
+  "That display name can't be used.": "Không thể dùng tên hiển thị đó.",
+  "You changed your display name recently. Roblox allows one change every 7 days.": "Bạn vừa đổi tên hiển thị gần đây. Roblox cho phép đổi 7 ngày một lần.",
+  "Roblox doesn't allow this name. Try another one.": "Roblox không cho phép tên này. Hãy thử tên khác.",
+  "That name is too short.": "Tên đó quá ngắn.",
+  "That name is too long.": "Tên đó quá dài.",
+  "That name has characters Roblox doesn't allow.": "Tên đó có ký tự mà Roblox không cho phép.",
+  "Roblox didn't accept that nickname. Avoid full names and offensive words.": "Roblox không chấp nhận biệt danh đó. Tránh dùng họ tên đầy đủ và từ ngữ xúc phạm.",
+  "This message is not available": "Tin nhắn này không khả dụng",
+  "Hidden by Roblox's filter": "Bị bộ lọc của Roblox ẩn",
+  "Roblox needs you to read a notice before you can chat again.": "Bạn cần đọc một thông báo của Roblox trước khi có thể trò chuyện lại.",
+  "Roblox paused your chat until {date}.": "Roblox đã tạm dừng trò chuyện của bạn đến {date}.",
+  "Roblox paused this chat until {date}.": "Roblox đã tạm dừng cuộc trò chuyện này đến {date}."
 }

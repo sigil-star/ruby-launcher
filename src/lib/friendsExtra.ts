@@ -1,6 +1,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
+import { t } from "./i18n";
 import { rbx } from "./ipc";
+import { ModeratedError, sendText } from "./textModeration";
 
 /*
  * Favorite friends (Ruby-only, saved on this PC per account; Roblox has no API for them) and
@@ -73,8 +75,13 @@ export async function aliases(userIds: number[]): Promise<Map<number, string>> {
 }
 
 /** Set (or clear, with "") the nickname you see for someone. */
-export const setAlias = (userId: number, alias: string) =>
-  rbx<{ status?: string }>("https://contacts.roblox.com/v1/user/tag", { method: "POST", body: { targetUserId: userId, userTag: alias.trim() } });
+export async function setAlias(userId: number, alias: string) {
+  const r = await sendText(
+    rbx<{ status?: string } | null>("https://contacts.roblox.com/v1/user/tag", { method: "POST", body: { targetUserId: userId, userTag: alias.trim() } }),
+  );
+  // A refused nickname answers 200 with another status.
+  if (r?.status && r.status !== "Success") throw new ModeratedError(t("Roblox didn't accept that nickname. Avoid full names and offensive words."));
+}
 
 export function useAlias(userId: number) {
   return useQuery({ queryKey: ["alias", userId], queryFn: () => aliases([userId]).then((m) => m.get(userId) ?? null), staleTime: 5 * 60_000 });

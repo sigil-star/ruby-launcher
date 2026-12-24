@@ -300,6 +300,12 @@ button.section-title:hover { text-decoration: none; opacity: 0.85; }
 .sender { font-size: 12px; color: var(--text-2); margin: 8px 0 2px 4px; }
 .bubble { padding: 8px 12px; border-radius: calc(16px * var(--round, 1)); background: var(--surface-3); white-space: pre-wrap; word-break: break-word; user-select: text; }
 .bubble-row.mine .bubble { background: var(--blue); color: #fff; }
+.bubble-row .bubble.gone { display: flex; align-items: center; gap: 8px; background: var(--surface-2); color: var(--text-2); }
+.bubble-note { padding: 3px 4px 0; font-size: 12px; color: var(--text-2); }
+.chat-alert { display: flex; align-items: center; gap: 10px; margin: 0 24px; padding: 10px 14px; border-radius: calc(10px * var(--round, 1)); background: var(--surface); color: var(--text-2); font-size: 14px; }
+.chat-alert > .icon { flex: none; }
+.chat-alert > span:not(.icon) { flex: 1; min-width: 0; }
+.chat-alert.error { color: var(--danger); }
 .composer { display: flex; align-items: center; gap: 10px; padding: 12px 24px 20px; }
 .composer input { flex: 1; height: 42px; padding: 0 16px; border-radius: var(--radius); border: 1px solid var(--line-strong); background: var(--bg); outline: none; }
 .composer input:focus { border-color: var(--text-3); }

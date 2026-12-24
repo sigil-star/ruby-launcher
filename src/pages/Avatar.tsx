@@ -63,6 +63,7 @@ import { LimitedBadge } from "../components/LimitedStats";
 import { RecentlyViewed } from "../components/ItemExtras";
 import { restrictionsKind } from "../lib/limiteds";
 import { friendlyError, ItemRow } from "./People";
+import { partlyHiddenNote } from "../lib/textModeration";
 import { t } from "../lib/i18n";
 
 /* Roblox asset type ids (verified against the user's inventory + catalog). */
@@ -1129,16 +1130,17 @@ function EditBioModal({ initial, onClose }: { initial: string; onClose: () => vo
   const qc = useQueryClient();
   const { toast } = useUi();
   const [text, setText] = useState(initial);
+  const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const save = async () => {
     setBusy(true);
     try {
-      await updateDescription(text);
-      toast(t("Profile updated."));
+      const hidden = await updateDescription(me.id!, text);
+      toast(hidden ? partlyHiddenNote() : t("Profile updated."), hidden ? "error" : undefined);
       qc.invalidateQueries({ queryKey: ["user", me.id] });
       onClose();
     } catch (e) {
-      toast(friendlyError(e), "error");
+      setErr(friendlyError(e));
       setBusy(false);
     }
   };
@@ -1152,8 +1154,9 @@ function EditBioModal({ initial, onClose }: { initial: string; onClose: () => vo
           </button>
         </div>
         <label className="muted small">{t("About")}</label>
-        <textarea className="bio-input" value={text} maxLength={1000} onChange={(e) => setText(e.target.value)} rows={6} />
+        <textarea className="bio-input" value={text} maxLength={1000} onChange={(e) => (setText(e.target.value), setErr(null))} rows={6} />
         <div className="muted small bio-count">{text.length}/1000</div>
+        {err ? <div className="error-text" role="alert">{err}</div> : null}
         <div className="buy-actions">
           <button className="btn btn-primary btn-block" onClick={save} disabled={busy}>
             {busy ? <Spinner size={18} /> : t("Save")}

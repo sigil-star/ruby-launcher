@@ -1592,5 +1592,21 @@
   "Recent purchases": "Pembelian terbaru",
   "Free: {name}": "Gratis: {name}",
   "Up to {pct}% more Robux": "Hingga {pct}% lebih banyak Robux",
-  "Robux returned": "Robux dikembalikan"
+  "Robux returned": "Robux dikembalikan",
+  "Roblox's filter blocked this text. Change it and try again.": "Filter Roblox memblokir teks ini. Ubah lalu coba lagi.",
+  "Saved, but Roblox's filter hid part of it with #.": "Tersimpan, tetapi filter Roblox menyembunyikan sebagian dengan #.",
+  "Your message is too long.": "Pesanmu terlalu panjang.",
+  "Roblox's filter blocked this message, so it wasn't sent. Change it and try again.": "Filter Roblox memblokir pesan ini, jadi tidak terkirim. Ubah lalu coba lagi.",
+  "That display name can't be used.": "Nama tampilan itu tidak bisa digunakan.",
+  "You changed your display name recently. Roblox allows one change every 7 days.": "Kamu baru saja mengganti nama tampilan. Roblox mengizinkan satu perubahan setiap 7 hari.",
+  "Roblox doesn't allow this name. Try another one.": "Roblox tidak mengizinkan nama ini. Coba yang lain.",
+  "That name is too short.": "Nama itu terlalu pendek.",
+  "That name is too long.": "Nama itu terlalu panjang.",
+  "That name has characters Roblox doesn't allow.": "Nama itu memiliki karakter yang tidak diizinkan Roblox.",
+  "Roblox didn't accept that nickname. Avoid full names and offensive words.": "Roblox tidak menerima nama panggilan itu. Hindari nama lengkap dan kata-kata kasar.",
+  "This message is not available": "Pesan ini tidak tersedia",
+  "Hidden by Roblox's filter": "Disembunyikan oleh filter Roblox",
+  "Roblox needs you to read a notice before you can chat again.": "Kamu perlu membaca pemberitahuan dari Roblox sebelum bisa mengobrol lagi.",
+  "Roblox paused your chat until {date}.": "Roblox menjeda obrolanmu hingga {date}.",
+  "Roblox paused this chat until {date}.": "Roblox menjeda obrolan ini hingga {date}."
 }

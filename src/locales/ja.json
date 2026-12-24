@@ -1592,5 +1592,21 @@
   "Recent purchases": "最近の購入",
   "Free: {name}": "無料: {name}",
   "Up to {pct}% more Robux": "Robuxが最大{pct}%増量",
-  "Robux returned": "返却されたRobux"
+  "Robux returned": "返却されたRobux",
+  "Roblox's filter blocked this text. Change it and try again.": "Robloxのフィルターがこのテキストをブロックしました。変更してもう一度お試しください。",
+  "Saved, but Roblox's filter hid part of it with #.": "保存しましたが、Robloxのフィルターにより一部が#で隠されました。",
+  "Your message is too long.": "メッセージが長すぎます。",
+  "Roblox's filter blocked this message, so it wasn't sent. Change it and try again.": "Robloxのフィルターがこのメッセージをブロックしたため、送信されませんでした。変更してもう一度お試しください。",
+  "That display name can't be used.": "その表示名は使用できません。",
+  "You changed your display name recently. Roblox allows one change every 7 days.": "表示名を最近変更しています。Robloxで変更できるのは7日に1回です。",
+  "Roblox doesn't allow this name. Try another one.": "Robloxではこの名前を使用できません。別の名前をお試しください。",
+  "That name is too short.": "名前が短すぎます。",
+  "That name is too long.": "名前が長すぎます。",
+  "That name has characters Roblox doesn't allow.": "Robloxで使用できない文字が名前に含まれています。",
+  "Roblox didn't accept that nickname. Avoid full names and offensive words.": "Robloxがそのニックネームを受け付けませんでした。フルネームや不快な言葉は避けてください。",
+  "This message is not available": "このメッセージは表示できません",
+  "Hidden by Roblox's filter": "Robloxのフィルターにより非表示",
+  "Roblox needs you to read a notice before you can chat again.": "もう一度チャットするには、Robloxからのお知らせを読む必要があります。",
+  "Roblox paused your chat until {date}.": "Robloxによりチャットが{date}まで一時停止されています。",
+  "Roblox paused this chat until {date}.": "Robloxによりこのチャットは{date}まで一時停止されています。"
 }

@@ -1592,5 +1592,21 @@
   "Recent purchases": "Senaste köp",
   "Free: {name}": "Gratis: {name}",
   "Up to {pct}% more Robux": "Upp till {pct} % mer Robux",
-  "Robux returned": "Robux återlämnade"
+  "Robux returned": "Robux återlämnade",
+  "Roblox's filter blocked this text. Change it and try again.": "Roblox filter blockerade texten. Ändra den och försök igen.",
+  "Saved, but Roblox's filter hid part of it with #.": "Sparat, men Roblox filter dolde en del med #.",
+  "Your message is too long.": "Ditt meddelande är för långt.",
+  "Roblox's filter blocked this message, so it wasn't sent. Change it and try again.": "Roblox filter blockerade meddelandet, så det skickades inte. Ändra det och försök igen.",
+  "That display name can't be used.": "Det visningsnamnet kan inte användas.",
+  "You changed your display name recently. Roblox allows one change every 7 days.": "Du ändrade ditt visningsnamn nyligen. Roblox tillåter en ändring var sjunde dag.",
+  "Roblox doesn't allow this name. Try another one.": "Roblox tillåter inte det här namnet. Prova ett annat.",
+  "That name is too short.": "Namnet är för kort.",
+  "That name is too long.": "Namnet är för långt.",
+  "That name has characters Roblox doesn't allow.": "Namnet innehåller tecken som Roblox inte tillåter.",
+  "Roblox didn't accept that nickname. Avoid full names and offensive words.": "Roblox godtog inte smeknamnet. Undvik fullständiga namn och stötande ord.",
+  "This message is not available": "Det här meddelandet är inte tillgängligt",
+  "Hidden by Roblox's filter": "Dolt av Roblox filter",
+  "Roblox needs you to read a notice before you can chat again.": "Du måste läsa ett meddelande från Roblox innan du kan chatta igen.",
+  "Roblox paused your chat until {date}.": "Roblox har pausat din chatt till {date}.",
+  "Roblox paused this chat until {date}.": "Roblox har pausat den här chatten till {date}."
 }

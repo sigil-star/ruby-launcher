@@ -35,7 +35,7 @@ fn start_watchdog(app: &AppHandle) {
         if let Some(w) = app.get_webview_window(LABEL) {
             if w.is_visible().unwrap_or(false) {
                 let _ = w.emit_to(LABEL, "toast-clear", ());
-                let _ = w.hide();
+                hide(&w);
             }
         }
     });
@@ -86,6 +86,27 @@ fn show_no_activate(w: &tauri::WebviewWindow) {
     let _ = w.show();
 }
 
+/// Hide it the same way it was shown. Tauri keeps its own idea of whether a window is visible, and
+/// since `show_no_activate` goes around it, its `hide()` thinks there's nothing to do: the empty
+/// window stayed on screen and swallowed every click under it.
+fn hide(w: &tauri::WebviewWindow) {
+    #[cfg(windows)]
+    {
+        #[link(name = "user32")]
+        extern "system" {
+            fn ShowWindow(hwnd: isize, cmd: i32) -> i32;
+        }
+        const SW_HIDE: i32 = 0;
+        if let Ok(h) = w.hwnd() {
+            unsafe {
+                ShowWindow(h.0 as isize, SW_HIDE);
+            }
+            return;
+        }
+    }
+    let _ = w.hide();
+}
+
 /// Queue a notification (the main window decides *whether* to; this just shows it).
 pub fn push(app: &AppHandle, payload: Value) -> Result<Value, String> {
     let w = window(app)?;
@@ -106,7 +127,7 @@ pub fn take_pending() -> Value {
 pub fn layout(app: &AppHandle, height: f64) -> Result<Value, String> {
     let Some(w) = app.get_webview_window(LABEL) else { return Ok(json!({ "ok": true })) };
     if height <= 0.5 {
-        let _ = w.hide();
+        hide(&w);
         return Ok(json!({ "ok": true }));
     }
     touch();

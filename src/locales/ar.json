@@ -1592,5 +1592,21 @@
   "Recent purchases": "أحدث المشتريات",
   "Free: {name}": "مجانًا: {name}",
   "Up to {pct}% more Robux": "حتى {pct}% Robux إضافية",
-  "Robux returned": "Robux مُعادة"
+  "Robux returned": "Robux مُعادة",
+  "Roblox's filter blocked this text. Change it and try again.": "حظر فلتر Roblox هذا النص. غيّره وحاول مرة أخرى.",
+  "Saved, but Roblox's filter hid part of it with #.": "تم الحفظ، لكن فلتر Roblox أخفى جزءًا منه بعلامة #.",
+  "Your message is too long.": "رسالتك طويلة جدًا.",
+  "Roblox's filter blocked this message, so it wasn't sent. Change it and try again.": "حظر فلتر Roblox هذه الرسالة، لذا لم تُرسل. غيّرها وحاول مرة أخرى.",
+  "That display name can't be used.": "لا يمكن استخدام اسم العرض هذا.",
+  "You changed your display name recently. Roblox allows one change every 7 days.": "لقد غيّرت اسم العرض مؤخرًا. يسمح Roblox بتغيير واحد كل 7 أيام.",
+  "Roblox doesn't allow this name. Try another one.": "لا يسمح Roblox بهذا الاسم. جرّب اسمًا آخر.",
+  "That name is too short.": "هذا الاسم قصير جدًا.",
+  "That name is too long.": "هذا الاسم طويل جدًا.",
+  "That name has characters Roblox doesn't allow.": "يحتوي هذا الاسم على أحرف لا يسمح بها Roblox.",
+  "Roblox didn't accept that nickname. Avoid full names and offensive words.": "لم يقبل Roblox هذا اللقب. تجنّب الأسماء الكاملة والكلمات المسيئة.",
+  "This message is not available": "هذه الرسالة غير متاحة",
+  "Hidden by Roblox's filter": "أخفاها فلتر Roblox",
+  "Roblox needs you to read a notice before you can chat again.": "يطلب Roblox أن تقرأ إشعارًا قبل أن تتمكن من الدردشة مجددًا.",
+  "Roblox paused your chat until {date}.": "أوقف Roblox الدردشة لديك مؤقتًا حتى {date}.",
+  "Roblox paused this chat until {date}.": "أوقف Roblox هذه الدردشة مؤقتًا حتى {date}."
 }

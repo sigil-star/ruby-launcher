@@ -128,5 +128,11 @@
     "The current game on profiles is bigger and readable in light mode",
     "Plugin pages and settings match the rest of Ruby",
     "The Teal and Gold accent colors work"
+  ],
+  "1.0.25": [
+    "Chat tells you when Roblox blocks a message, keeps your text so you can change it, and shows if Roblox has paused your chat",
+    "Messages Roblox removed show as not available",
+    "Clear reasons when Roblox refuses a display name, bio, nickname, post, outfit or private server name",
+    "Clicks near the corner of the screen work again after a notification"
   ]
 }

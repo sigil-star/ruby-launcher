@@ -1592,5 +1592,21 @@
   "Recent purchases": "最近購買",
   "Free: {name}": "免費：{name}",
   "Up to {pct}% more Robux": "最多可多得 {pct}% Robux",
-  "Robux returned": "已退回 Robux"
+  "Robux returned": "已退回 Robux",
+  "Roblox's filter blocked this text. Change it and try again.": "Roblox 的過濾器封鎖了這段文字。請修改後再試一次。",
+  "Saved, but Roblox's filter hid part of it with #.": "已儲存，但 Roblox 的過濾器用 # 隱藏了部分內容。",
+  "Your message is too long.": "你的訊息太長了。",
+  "Roblox's filter blocked this message, so it wasn't sent. Change it and try again.": "Roblox 的過濾器封鎖了這則訊息，因此未傳送。請修改後再試一次。",
+  "That display name can't be used.": "無法使用該顯示名稱。",
+  "You changed your display name recently. Roblox allows one change every 7 days.": "你最近更改過顯示名稱。Roblox 每 7 天只允許更改一次。",
+  "Roblox doesn't allow this name. Try another one.": "Roblox 不允許使用此名稱。請換一個。",
+  "That name is too short.": "該名稱太短。",
+  "That name is too long.": "該名稱太長。",
+  "That name has characters Roblox doesn't allow.": "該名稱包含 Roblox 不允許的字元。",
+  "Roblox didn't accept that nickname. Avoid full names and offensive words.": "Roblox 未接受該暱稱。請避免使用全名和冒犯性字詞。",
+  "This message is not available": "無法顯示此訊息",
+  "Hidden by Roblox's filter": "已被 Roblox 的過濾器隱藏",
+  "Roblox needs you to read a notice before you can chat again.": "你需要先閱讀 Roblox 的通知，才能再次聊天。",
+  "Roblox paused your chat until {date}.": "Roblox 已暫停你的聊天，直到 {date}。",
+  "Roblox paused this chat until {date}.": "Roblox 已暫停此聊天，直到 {date}。"
 }

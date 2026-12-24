@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { call, rbx } from "../lib/ipc";
+import { partlyHidden, partlyHiddenNote, sendText } from "../lib/textModeration";
 import { useUi } from "../app/store";
 import { Headshot, Icon, Skel, Thumb } from "./ui";
 import { t, fmtDate } from "../lib/i18n";
@@ -45,6 +46,7 @@ export function PrivateServerConfig({ id, universeId, onClose }: { id: number; u
       else await q.refetch();
       qc.invalidateQueries({ queryKey: ["privateServers"] });
       if (done) toast(done);
+      return r;
     } catch (e) {
       toast(e instanceof Error ? e.message : t("Roblox didn't accept that."), "error");
     } finally {
@@ -96,7 +98,12 @@ export function PrivateServerConfig({ id, universeId, onClose }: { id: number; u
                       className="ps-name-edit"
                       onSubmit={(e) => {
                         e.preventDefault();
-                        void act("name", () => patch({ name: name.trim() }), t("Renamed.")).then(() => setName(null));
+                        void act("name", () => sendText(patch({ name: name.trim() }))).then((r) => {
+                          if (!r) return; // refused: keep what was typed
+                          if (partlyHidden(name, (r as Vip).name)) toast(partlyHiddenNote(), "error");
+                          else toast(t("Renamed."));
+                          setName(null);
+                        });
                       }}
                     >
                       <input className="text-input" value={name} maxLength={50} autoFocus onChange={(e) => setName(e.target.value)} />

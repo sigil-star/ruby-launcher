@@ -1592,5 +1592,21 @@
   "Recent purchases": "การซื้อล่าสุด",
   "Free: {name}": "ฟรี: {name}",
   "Up to {pct}% more Robux": "Robux เพิ่มสูงสุด {pct}%",
-  "Robux returned": "Robux ที่ถูกส่งคืน"
+  "Robux returned": "Robux ที่ถูกส่งคืน",
+  "Roblox's filter blocked this text. Change it and try again.": "ตัวกรองของ Roblox บล็อกข้อความนี้ แก้ไขแล้วลองอีกครั้ง",
+  "Saved, but Roblox's filter hid part of it with #.": "บันทึกแล้ว แต่ตัวกรองของ Roblox ซ่อนบางส่วนด้วย #",
+  "Your message is too long.": "ข้อความของคุณยาวเกินไป",
+  "Roblox's filter blocked this message, so it wasn't sent. Change it and try again.": "ตัวกรองของ Roblox บล็อกข้อความนี้ จึงไม่ได้ส่ง แก้ไขแล้วลองอีกครั้ง",
+  "That display name can't be used.": "ใช้ชื่อที่แสดงนี้ไม่ได้",
+  "You changed your display name recently. Roblox allows one change every 7 days.": "คุณเพิ่งเปลี่ยนชื่อที่แสดงไป Roblox ให้เปลี่ยนได้หนึ่งครั้งทุก 7 วัน",
+  "Roblox doesn't allow this name. Try another one.": "Roblox ไม่อนุญาตให้ใช้ชื่อนี้ ลองชื่ออื่น",
+  "That name is too short.": "ชื่อนั้นสั้นเกินไป",
+  "That name is too long.": "ชื่อนั้นยาวเกินไป",
+  "That name has characters Roblox doesn't allow.": "ชื่อนั้นมีอักขระที่ Roblox ไม่อนุญาต",
+  "Roblox didn't accept that nickname. Avoid full names and offensive words.": "Roblox ไม่ยอมรับชื่อเล่นนั้น หลีกเลี่ยงชื่อเต็มและคำหยาบคาย",
+  "This message is not available": "ข้อความนี้ไม่พร้อมใช้งาน",
+  "Hidden by Roblox's filter": "ถูกซ่อนโดยตัวกรองของ Roblox",
+  "Roblox needs you to read a notice before you can chat again.": "คุณต้องอ่านประกาศจาก Roblox ก่อนจึงจะแชทได้อีกครั้ง",
+  "Roblox paused your chat until {date}.": "Roblox ระงับแชทของคุณชั่วคราวจนถึง {date}",
+  "Roblox paused this chat until {date}.": "Roblox ระงับแชทนี้ชั่วคราวจนถึง {date}"
 }

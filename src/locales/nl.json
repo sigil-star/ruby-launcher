@@ -1592,5 +1592,21 @@
   "Recent purchases": "Recente aankopen",
   "Free: {name}": "Gratis: {name}",
   "Up to {pct}% more Robux": "Tot {pct}% meer Robux",
-  "Robux returned": "Robux teruggekregen"
+  "Robux returned": "Robux teruggekregen",
+  "Roblox's filter blocked this text. Change it and try again.": "Het filter van Roblox heeft deze tekst geblokkeerd. Pas hem aan en probeer het opnieuw.",
+  "Saved, but Roblox's filter hid part of it with #.": "Opgeslagen, maar het filter van Roblox heeft een deel verborgen met #.",
+  "Your message is too long.": "Je bericht is te lang.",
+  "Roblox's filter blocked this message, so it wasn't sent. Change it and try again.": "Het filter van Roblox heeft dit bericht geblokkeerd, dus het is niet verzonden. Pas het aan en probeer het opnieuw.",
+  "That display name can't be used.": "Die weergavenaam kan niet worden gebruikt.",
+  "You changed your display name recently. Roblox allows one change every 7 days.": "Je hebt je weergavenaam onlangs gewijzigd. Roblox staat één wijziging per 7 dagen toe.",
+  "Roblox doesn't allow this name. Try another one.": "Roblox staat deze naam niet toe. Probeer een andere.",
+  "That name is too short.": "Die naam is te kort.",
+  "That name is too long.": "Die naam is te lang.",
+  "That name has characters Roblox doesn't allow.": "Die naam bevat tekens die Roblox niet toestaat.",
+  "Roblox didn't accept that nickname. Avoid full names and offensive words.": "Roblox heeft die bijnaam niet geaccepteerd. Vermijd volledige namen en kwetsende woorden.",
+  "This message is not available": "Dit bericht is niet beschikbaar",
+  "Hidden by Roblox's filter": "Verborgen door het filter van Roblox",
+  "Roblox needs you to read a notice before you can chat again.": "Je moet een melding van Roblox lezen voordat je weer kunt chatten.",
+  "Roblox paused your chat until {date}.": "Roblox heeft je chat gepauzeerd tot {date}.",
+  "Roblox paused this chat until {date}.": "Roblox heeft deze chat gepauzeerd tot {date}."
 }

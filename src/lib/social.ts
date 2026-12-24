@@ -3,6 +3,7 @@
  * Endpoints are the ones roblox.com's community and profile pages use.
  */
 import { rbx } from "./ipc";
+import { sendText } from "./textModeration";
 import type { CatalogItem } from "./api";
 
 export type GroupRole = { id: number; name: string; rank: number; memberCount: number; isBase?: boolean };
@@ -363,14 +364,16 @@ export async function profileHeader(userId: number): Promise<ProfileHeader> {
 const G = "https://groups.roblox.com/v1/groups";
 
 export const createForumPost = (groupId: number, categoryId: string, title: string, content: string) =>
-  rbx<ForumPost>(`${G}/${groupId}/forums/${categoryId}/posts`, { method: "POST", body: { title, content } });
+  sendText(rbx<ForumPost>(`${G}/${groupId}/forums/${categoryId}/posts`, { method: "POST", body: { title, content } }));
 
 /** Reply to a post (repliesTo = a comment id to answer that comment). */
 export const createForumComment = (groupId: number, categoryId: string, postId: string, content: string, repliesTo?: string) =>
-  rbx<ForumComment>(`${G}/${groupId}/forums/${categoryId}/posts/${postId}/comments`, {
-    method: "POST",
-    body: repliesTo ? { repliesToPostCommentId: repliesTo, content } : { content },
-  });
+  sendText(
+    rbx<ForumComment>(`${G}/${groupId}/forums/${categoryId}/posts/${postId}/comments`, {
+      method: "POST",
+      body: repliesTo ? { repliesToPostCommentId: repliesTo, content } : { content },
+    }),
+  );
 
 export const deleteForumComment = (groupId: number, categoryId: string, postId: string, commentId: string) =>
   rbx(`${G}/${groupId}/forums/${categoryId}/posts/${postId}/comments/${commentId}`, { method: "DELETE" });

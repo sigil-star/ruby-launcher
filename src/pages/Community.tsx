@@ -54,6 +54,7 @@ import { ErrorState, Headshot, Icon, Robux, SectionHeader, Skel, SkeletonGrid, S
 import { useItemPreview } from "../components/ItemPreview";
 import { TileRow } from "../components/games";
 import { friendlyError } from "./People";
+import { partlyHidden, partlyHiddenNote } from "../lib/textModeration";
 import { fmtDate, t } from "../lib/i18n";
 
 type CommunityTab = "home" | "posts" | "events" | "store" | "affiliates" | "about";
@@ -273,7 +274,7 @@ function Reactions({ list, target, locked }: { list: Reaction[]; target?: ReactT
 }
 
 /** A plain-text composer used for new posts and replies. */
-function Composer({ placeholder, withTitle, submitLabel, onSubmit, onCancel, autoFocus }: { placeholder: string; withTitle?: boolean; submitLabel: string; onSubmit: (body: string, title: string) => Promise<unknown>; onCancel?: () => void; autoFocus?: boolean }) {
+function Composer({ placeholder, withTitle, submitLabel, onSubmit, onCancel, autoFocus }: { placeholder: string; withTitle?: boolean; submitLabel: string; /** Resolves to the text as Roblox saved it. */ onSubmit: (body: string, title: string) => Promise<string>; onCancel?: () => void; autoFocus?: boolean }) {
   const { toast } = useUi();
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
@@ -283,11 +284,12 @@ function Composer({ placeholder, withTitle, submitLabel, onSubmit, onCancel, aut
     if (!ok || busy) return;
     setBusy(true);
     try {
-      await onSubmit(body.trim(), title.trim());
+      const sent = `${title.trim()}\n${body.trim()}`;
+      if (partlyHidden(sent, await onSubmit(body.trim(), title.trim()))) toast(partlyHiddenNote(), "error");
       setBody("");
       setTitle("");
     } catch (e) {
-      toast(e instanceof Error ? e.message : t("Roblox didn't accept that."), "error");
+      toast(friendlyError(e), "error");
     } finally {
       setBusy(false);
     }
@@ -406,7 +408,7 @@ function PostThread({ groupId, categoryId, post, onBack, ownerId, perms }: { gro
       </button>
       <PostCard p={post} ownerId={ownerId} groupId={groupId} categoryId={categoryId} perms={perms} />
       {canReply ? (
-        <Composer placeholder={t("Write a reply")} submitLabel={t("Reply")} onSubmit={(body) => createForumComment(groupId, categoryId, post.id, body).then(refresh)} />
+        <Composer placeholder={t("Write a reply")} submitLabel={t("Reply")} onSubmit={(body) => createForumComment(groupId, categoryId, post.id, body).then((r) => (refresh(), richText(r?.content)))} />
       ) : (
         <p className="muted small perm-note">
           <Icon name="lock" size={14} /> {perms?.member ? noReply() : t("Join this community to reply.")}
@@ -455,7 +457,7 @@ function PostThread({ groupId, categoryId, post, onBack, ownerId, perms }: { gro
                   placeholder={c.creatorInfo?.displayName ? t("Reply to {name}", { name: c.creatorInfo.displayName }) : t("Reply to this comment")}
                   submitLabel={t("Reply")}
                   onCancel={() => setReplyTo(null)}
-                  onSubmit={(body) => createForumComment(groupId, categoryId, post.id, body, c.id).then(() => (setReplyTo(null), refresh()))}
+                  onSubmit={(body) => createForumComment(groupId, categoryId, post.id, body, c.id).then((r) => (setReplyTo(null), refresh(), richText(r?.content)))}
                 />
               ) : null}
             </div>
@@ -536,10 +538,11 @@ function Posts({ groupId, compactView, onSeeAll, ownerId, member = false }: { gr
               submitLabel={t("Post")}
               onCancel={() => setCreating(false)}
               onSubmit={async (body, title) => {
-                await createForumPost(groupId, categoryId, title, body);
+                const p = await createForumPost(groupId, categoryId, title, body);
                 setCreating(false);
                 toast(t("Posted."));
                 qc.invalidateQueries({ queryKey: ["forumPosts", groupId, categoryId] });
+                return `${p?.name ?? ""}\n${richText(p?.firstComment?.content)}`;
               }}
             />
           ) : null}

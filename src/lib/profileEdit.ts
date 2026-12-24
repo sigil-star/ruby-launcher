@@ -1,4 +1,6 @@
-import { rbx } from "./ipc";
+import { t } from "./i18n";
+import { rbx, RobloxError } from "./ipc";
+import { isTextRefusal } from "./textModeration";
 
 /* Display name (users API: PATCH /v1/users/{id}/display-names). */
 export async function validateDisplayName(userId: number, name: string): Promise<string | null> {
@@ -6,8 +8,21 @@ export async function validateDisplayName(userId: number, name: string): Promise
     await rbx(`https://users.roblox.com/v1/users/${userId}/display-names/validate?displayName=${encodeURIComponent(name)}`);
     return null;
   } catch (e) {
-    return (e as Error).message || "That display name can't be used.";
+    return displayNameError(e) ?? ((e as Error).message || t("That display name can't be used."));
   }
+}
+
+/** Roblox's reasons for refusing a display name, by its error code; null for anything else. */
+export function displayNameError(e: unknown): string | null {
+  if (!(e instanceof RobloxError)) return null;
+  const code = (e.data as { errors?: { code?: number }[] } | undefined)?.errors?.[0]?.code;
+  if (/throttled/i.test(e.message)) return t("You changed your display name recently. Roblox allows one change every 7 days.");
+  if (isTextRefusal(e) || (e.status === 400 && code === 4)) return t("Roblox doesn't allow this name. Try another one.");
+  if (e.status !== 400) return null;
+  if (code === 1) return t("That name is too short.");
+  if (code === 2) return t("That name is too long.");
+  if (code === 3) return t("That name has characters Roblox doesn't allow.");
+  return null;
 }
 export const setDisplayName = (userId: number, name: string) =>
   rbx(`https://users.roblox.com/v1/users/${userId}/display-names`, { method: "PATCH", body: { newDisplayName: name } });

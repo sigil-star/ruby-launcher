@@ -1592,5 +1592,21 @@
   "Recent purchases": "Son satın alımlar",
   "Free: {name}": "Ücretsiz: {name}",
   "Up to {pct}% more Robux": "%{pct} daha fazla Robux'a kadar",
-  "Robux returned": "Robux iade edildi"
+  "Robux returned": "Robux iade edildi",
+  "Roblox's filter blocked this text. Change it and try again.": "Roblox filtresi bu metni engelledi. Değiştirip tekrar dene.",
+  "Saved, but Roblox's filter hid part of it with #.": "Kaydedildi, ancak Roblox filtresi bir kısmını # ile gizledi.",
+  "Your message is too long.": "Mesajın çok uzun.",
+  "Roblox's filter blocked this message, so it wasn't sent. Change it and try again.": "Roblox filtresi bu mesajı engelledi, bu yüzden gönderilmedi. Değiştirip tekrar dene.",
+  "That display name can't be used.": "Bu görünen ad kullanılamaz.",
+  "You changed your display name recently. Roblox allows one change every 7 days.": "Görünen adını kısa süre önce değiştirdin. Roblox 7 günde bir değişikliğe izin verir.",
+  "Roblox doesn't allow this name. Try another one.": "Roblox bu ada izin vermiyor. Başka bir ad dene.",
+  "That name is too short.": "Bu ad çok kısa.",
+  "That name is too long.": "Bu ad çok uzun.",
+  "That name has characters Roblox doesn't allow.": "Bu adda Roblox'un izin vermediği karakterler var.",
+  "Roblox didn't accept that nickname. Avoid full names and offensive words.": "Roblox bu takma adı kabul etmedi. Tam adlardan ve rahatsız edici sözlerden kaçın.",
+  "This message is not available": "Bu mesaj kullanılamıyor",
+  "Hidden by Roblox's filter": "Roblox filtresi tarafından gizlendi",
+  "Roblox needs you to read a notice before you can chat again.": "Yeniden sohbet edebilmek için Roblox'un bir bildirimini okuman gerekiyor.",
+  "Roblox paused your chat until {date}.": "Roblox sohbetini {date} tarihine kadar duraklattı.",
+  "Roblox paused this chat until {date}.": "Roblox bu sohbeti {date} tarihine kadar duraklattı."
 }
