@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { CSSProperties, ReactNode } from "react";
+import { useBanned } from "../lib/banned";
 import { useThumb, type ThumbType } from "../lib/thumbs";
 import { kindOf, usePresenceKind } from "../lib/presenceMap";
 import { t, fmtNum } from "../lib/i18n";
@@ -91,6 +92,7 @@ export function Thumb({ type, id, size, className = "", alt = "" }: { type: Thum
 
 export function Headshot({ userId, size = 40, presence, className = "" }: { userId: number; size?: number; presence?: number; className?: string }) {
   const url = useThumb("AvatarHeadShot", userId);
+  const banned = useBanned(userId);
   const [loaded, setLoaded] = useState(false);
   useEffect(() => setLoaded(false), [url]);
   // Status for styling (plugins use it, e.g. avatar frames): the prop if given, else what Ruby knows.
@@ -104,7 +106,7 @@ export function Headshot({ userId, size = 40, presence, className = "" }: { user
       data-presence={status}
     >
       {url ? <img src={url} alt="" draggable={false} onLoad={() => setLoaded(true)} onError={() => setLoaded(true)} /> : null}
-      {presence ? <span className={`presence-dot p${presence}`} /> : null}
+      {banned ? <span className="ban-badge" role="img" aria-label={t("Banned")} title={t("Banned")} /> : presence ? <span className={`presence-dot p${presence}`} /> : null}
     </div>
   );
 }

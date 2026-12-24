@@ -1608,5 +1608,10 @@
   "Hidden by Roblox's filter": "Roblox filtresi tarafından gizlendi",
   "Roblox needs you to read a notice before you can chat again.": "Yeniden sohbet edebilmek için Roblox'un bir bildirimini okuman gerekiyor.",
   "Roblox paused your chat until {date}.": "Roblox sohbetini {date} tarihine kadar duraklattı.",
-  "Roblox paused this chat until {date}.": "Roblox bu sohbeti {date} tarihine kadar duraklattı."
+  "Roblox paused this chat until {date}.": "Roblox bu sohbeti {date} tarihine kadar duraklattı.",
+  "Banned": "Yasaklı",
+  "This account is banned": "Bu hesap yasaklı",
+  "Roblox terminated or suspended it, so parts of this profile may be missing.": "Roblox bu hesabı kapattı veya askıya aldı, bu yüzden profilin bazı bölümleri eksik olabilir.",
+  "{name}'s account is banned": "{name} adlı kişinin hesabı yasaklı",
+  "This account is banned, so your messages may not be seen or answered.": "Bu hesap yasaklı, bu yüzden mesajların görülmeyebilir veya yanıtlanmayabilir."
 }

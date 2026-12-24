@@ -1608,5 +1608,10 @@
   "Hidden by Roblox's filter": "Verborgen door het filter van Roblox",
   "Roblox needs you to read a notice before you can chat again.": "Je moet een melding van Roblox lezen voordat je weer kunt chatten.",
   "Roblox paused your chat until {date}.": "Roblox heeft je chat gepauzeerd tot {date}.",
-  "Roblox paused this chat until {date}.": "Roblox heeft deze chat gepauzeerd tot {date}."
+  "Roblox paused this chat until {date}.": "Roblox heeft deze chat gepauzeerd tot {date}.",
+  "Banned": "Verbannen",
+  "This account is banned": "Dit account is verbannen",
+  "Roblox terminated or suspended it, so parts of this profile may be missing.": "Roblox heeft het beëindigd of geschorst, dus delen van dit profiel kunnen ontbreken.",
+  "{name}'s account is banned": "Het account van {name} is verbannen",
+  "This account is banned, so your messages may not be seen or answered.": "Dit account is verbannen, dus je berichten worden misschien niet gelezen of beantwoord."
 }

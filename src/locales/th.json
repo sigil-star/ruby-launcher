@@ -1608,5 +1608,10 @@
   "Hidden by Roblox's filter": "ถูกซ่อนโดยตัวกรองของ Roblox",
   "Roblox needs you to read a notice before you can chat again.": "คุณต้องอ่านประกาศจาก Roblox ก่อนจึงจะแชทได้อีกครั้ง",
   "Roblox paused your chat until {date}.": "Roblox ระงับแชทของคุณชั่วคราวจนถึง {date}",
-  "Roblox paused this chat until {date}.": "Roblox ระงับแชทนี้ชั่วคราวจนถึง {date}"
+  "Roblox paused this chat until {date}.": "Roblox ระงับแชทนี้ชั่วคราวจนถึง {date}",
+  "Banned": "ถูกแบน",
+  "This account is banned": "บัญชีนี้ถูกแบน",
+  "Roblox terminated or suspended it, so parts of this profile may be missing.": "Roblox ยุติหรือระงับบัญชีนี้ บางส่วนของโปรไฟล์จึงอาจหายไป",
+  "{name}'s account is banned": "บัญชีของ {name} ถูกแบน",
+  "This account is banned, so your messages may not be seen or answered.": "บัญชีนี้ถูกแบน ข้อความของคุณจึงอาจไม่ถูกอ่านหรือตอบกลับ"
 }

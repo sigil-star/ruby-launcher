@@ -1608,5 +1608,10 @@
   "Hidden by Roblox's filter": "已被 Roblox 的过滤器隐藏",
   "Roblox needs you to read a notice before you can chat again.": "你需要先阅读 Roblox 的通知，才能再次聊天。",
   "Roblox paused your chat until {date}.": "Roblox 已暂停你的聊天，直到 {date}。",
-  "Roblox paused this chat until {date}.": "Roblox 已暂停此聊天，直到 {date}。"
+  "Roblox paused this chat until {date}.": "Roblox 已暂停此聊天，直到 {date}。",
+  "Banned": "已封禁",
+  "This account is banned": "此账号已被封禁",
+  "Roblox terminated or suspended it, so parts of this profile may be missing.": "Roblox 已终止或暂停此账号，因此个人资料的部分内容可能缺失。",
+  "{name}'s account is banned": "{name} 的账号已被封禁",
+  "This account is banned, so your messages may not be seen or answered.": "此账号已被封禁，你的消息可能不会被看到或回复。"
 }

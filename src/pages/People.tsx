@@ -54,6 +54,7 @@ import { profileHeader } from "../lib/social";
 import { canViewInventory, primaryGroup, robloxBadges, userBadges, userSocialLinks, usernameHistory } from "../lib/social";
 import { hasPremium } from "../lib/account";
 import { t, fmtDate } from "../lib/i18n";
+import { useBanned } from "../lib/banned";
 import { ModeratedError } from "../lib/textModeration";
 
 const statusLabel = (s: number) => [t("Offline"), t("Online"), t("In experience"), t("In Studio")][s];
@@ -337,6 +338,16 @@ export function Profile({ userId }: { userId: number }) {
         )}
       </div>
 
+      {u.isBanned ? (
+        <div className="mod-banner in-page" role="status">
+          <Icon name="triangle-exclamation" size={22} />
+          <div className="mod-text">
+            <b>{t("This account is banned")}</b>
+            <span className="small">{t("Roblox terminated or suspended it, so parts of this profile may be missing.")}</span>
+          </div>
+        </div>
+      ) : null}
+
       <div className="count-pills">
         {!isMe ? <MutualsPill userId={userId} theirs={theirFriends.data} /> : null}
         <button className="count-pill" onClick={() => go({ name: "connections", userId, kind: "friends" })}>
@@ -617,6 +628,7 @@ function PersonCard({ c, actions, sub, alias, fav }: { c: Person; actions?: Reac
   const { go } = useNav();
   const p = c.presence;
   const status = p?.userPresenceType ?? 0;
+  const banned = useBanned(c.id);
   return (
     <div className={`pcard p${status}`}>
       <button className="pcard-main" onClick={() => go({ name: "profile", userId: c.id })}>
@@ -627,7 +639,7 @@ function PersonCard({ c, actions, sub, alias, fav }: { c: Person; actions?: Reac
             {alias || c.displayName} {c.hasVerifiedBadge ? <Verified size={12} /> : null}
           </span>
           <span className="muted small ellipsis">{alias ? `${c.displayName} · @${c.name}` : `@${c.name}`}</span>
-          {sub ?? <span className={`small ellipsis status-text p${status}`}>{status === 2 && p?.lastLocation ? p.lastLocation : statusLabel(status)}</span>}
+          {sub ?? <span className={`small ellipsis status-text ${banned ? "banned" : `p${status}`}`}>{banned ? t("Banned") : status === 2 && p?.lastLocation ? p.lastLocation : statusLabel(status)}</span>}
         </span>
       </button>
       {actions ? <div className="pcard-actions">{actions}</div> : null}

@@ -1608,5 +1608,10 @@
   "Hidden by Roblox's filter": "Dolt av Roblox filter",
   "Roblox needs you to read a notice before you can chat again.": "Du måste läsa ett meddelande från Roblox innan du kan chatta igen.",
   "Roblox paused your chat until {date}.": "Roblox har pausat din chatt till {date}.",
-  "Roblox paused this chat until {date}.": "Roblox har pausat den här chatten till {date}."
+  "Roblox paused this chat until {date}.": "Roblox har pausat den här chatten till {date}.",
+  "Banned": "Avstängd",
+  "This account is banned": "Det här kontot är avstängt",
+  "Roblox terminated or suspended it, so parts of this profile may be missing.": "Roblox har avslutat eller stängt av det, så delar av profilen kan saknas.",
+  "{name}'s account is banned": "Kontot för {name} är avstängt",
+  "This account is banned, so your messages may not be seen or answered.": "Det här kontot är avstängt, så dina meddelanden kanske inte läses eller besvaras."
 }

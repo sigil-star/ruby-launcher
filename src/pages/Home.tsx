@@ -10,6 +10,7 @@ import { gameEvents, rsvpEvent, type GameEvent } from "../lib/gamePage";
 import { useGameArt, useThumb } from "../lib/thumbs";
 import { Empty, ErrorState, Headshot, Icon, Robux, SectionHeader, Skel, SkeletonGrid, Thumb, Verified } from "../components/ui";
 import { t, fmtDate } from "../lib/i18n";
+import { useBanned } from "../lib/banned";
 
 export const useHomeShelves = () => useQuery({ queryKey: ["home"], queryFn: homeFeed, staleTime: 5 * 60_000 });
 export const useFriends = (userId: number) =>
@@ -29,6 +30,11 @@ function presenceLine(f: Friend) {
   if (p.userPresenceType === 3) return t("In Studio");
   if (p.userPresenceType === 1) return t("Online");
   return "";
+}
+
+function FriendSub({ f }: { f: Friend }) {
+  const banned = useBanned(f.id);
+  return <div className={`friend-sub ${banned ? "banned" : ""}`}>{banned ? t("Banned") : presenceLine(f)}</div>;
 }
 
 function FriendsRow() {
@@ -76,10 +82,11 @@ function FriendsRow() {
     };
   }, [pop]);
 
+  const popBanned = useBanned(pop?.f.id);
   const p = pop?.f.presence;
   const inGame = p?.userPresenceType === 2 && (p.placeId || p.rootPlaceId);
   const head = (name: string) =>
-    p?.userPresenceType === 2 ? t("{name} is playing", { name }) : p?.userPresenceType === 1 ? t("{name} is online", { name }) : t("{name} is offline", { name });
+    popBanned ? t("{name}'s account is banned", { name }) : p?.userPresenceType === 2 ? t("{name} is playing", { name }) : p?.userPresenceType === 1 ? t("{name} is online", { name }) : t("{name} is offline", { name });
 
   return (
     <>
@@ -108,7 +115,7 @@ function FriendsRow() {
           >
             <Headshot userId={f.id} size={104} presence={f.presence?.userPresenceType} />
             <div className="friend-name">{f.displayName}</div>
-            <div className="friend-sub">{presenceLine(f)}</div>
+            <FriendSub f={f} />
           </button>
         ))}
       </div>

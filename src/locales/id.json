@@ -1608,5 +1608,10 @@
   "Hidden by Roblox's filter": "Disembunyikan oleh filter Roblox",
   "Roblox needs you to read a notice before you can chat again.": "Kamu perlu membaca pemberitahuan dari Roblox sebelum bisa mengobrol lagi.",
   "Roblox paused your chat until {date}.": "Roblox menjeda obrolanmu hingga {date}.",
-  "Roblox paused this chat until {date}.": "Roblox menjeda obrolan ini hingga {date}."
+  "Roblox paused this chat until {date}.": "Roblox menjeda obrolan ini hingga {date}.",
+  "Banned": "Diblokir",
+  "This account is banned": "Akun ini diblokir",
+  "Roblox terminated or suspended it, so parts of this profile may be missing.": "Roblox menghentikan atau menangguhkannya, jadi sebagian profil ini mungkin hilang.",
+  "{name}'s account is banned": "Akun {name} diblokir",
+  "This account is banned, so your messages may not be seen or answered.": "Akun ini diblokir, jadi pesanmu mungkin tidak dilihat atau dijawab."
 }

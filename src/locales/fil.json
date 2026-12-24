@@ -1608,5 +1608,10 @@
   "Hidden by Roblox's filter": "Itinago ng filter ng Roblox",
   "Roblox needs you to read a notice before you can chat again.": "Kailangan mong basahin ang isang abiso ng Roblox bago ka makapag-chat ulit.",
   "Roblox paused your chat until {date}.": "Pinahinto ng Roblox ang chat mo hanggang {date}.",
-  "Roblox paused this chat until {date}.": "Pinahinto ng Roblox ang chat na ito hanggang {date}."
+  "Roblox paused this chat until {date}.": "Pinahinto ng Roblox ang chat na ito hanggang {date}.",
+  "Banned": "Naka-ban",
+  "This account is banned": "Naka-ban ang account na ito",
+  "Roblox terminated or suspended it, so parts of this profile may be missing.": "Tinapos o sinuspinde ito ng Roblox, kaya maaaring may kulang sa profile na ito.",
+  "{name}'s account is banned": "Naka-ban ang account ni {name}",
+  "This account is banned, so your messages may not be seen or answered.": "Naka-ban ang account na ito, kaya maaaring hindi makita o masagot ang mga mensahe mo."
 }

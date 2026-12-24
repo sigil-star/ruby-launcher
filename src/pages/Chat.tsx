@@ -24,6 +24,7 @@ import { ErrorState, Headshot, Icon, SkeletonMessages, SkeletonRows, Spinner, Ve
 import { useFriends } from "./Home";
 import { friendlyError } from "./People";
 import { fmtDate, t } from "../lib/i18n";
+import { useBanned } from "../lib/banned";
 import { shiftScroll } from "../lib/smoothScroll";
 import { fullyHidden, ModeratedError } from "../lib/textModeration";
 import { win } from "../lib/ipc";
@@ -410,6 +411,7 @@ function Thread({ c, names }: { c: Conversation; names: Names }) {
   const bottom = useRef<HTMLDivElement>(null);
   const other = otherUser(c, me.id);
   const otherName = names.get(other);
+  const banned = useBanned(c.type === "direct" ? other : 0);
   const { q, messages, loadOlder, hasOlder, loadingOlder, retryAt } = useMessages(c.id);
   const trusted = useQuery({
     queryKey: ["trustedStatus", other],
@@ -543,7 +545,7 @@ function Thread({ c, names }: { c: Conversation; names: Names }) {
   };
 
   if (showDetails) return <Details c={c} names={names} onBack={() => setShowDetails(false)} />;
-  const showTrustedBanner = c.type === "direct" && !bannerOff && trusted.data && trusted.data !== "TrustedFriends";
+  const showTrustedBanner = c.type === "direct" && !bannerOff && !banned && trusted.data && trusted.data !== "TrustedFriends";
 
   return (
     <div className="thread">
@@ -720,6 +722,11 @@ function Thread({ c, names }: { c: Conversation; names: Names }) {
         <div className="chat-alert error" role="alert">
           <Icon name="triangle-exclamation" size={18} />
           <span>{blocked.why}</span>
+        </div>
+      ) : banned ? (
+        <div className="chat-alert" role="status">
+          <Icon name="triangle-exclamation" size={18} />
+          <span>{t("This account is banned, so your messages may not be seen or answered.")}</span>
         </div>
       ) : null}
       <form

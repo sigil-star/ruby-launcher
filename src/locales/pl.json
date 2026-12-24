@@ -1608,5 +1608,10 @@
   "Hidden by Roblox's filter": "Ukryte przez filtr Roblox",
   "Roblox needs you to read a notice before you can chat again.": "Musisz przeczytać powiadomienie od Roblox, zanim znów zaczniesz czatować.",
   "Roblox paused your chat until {date}.": "Roblox wstrzymał Twój czat do {date}.",
-  "Roblox paused this chat until {date}.": "Roblox wstrzymał ten czat do {date}."
+  "Roblox paused this chat until {date}.": "Roblox wstrzymał ten czat do {date}.",
+  "Banned": "Zbanowane",
+  "This account is banned": "To konto jest zbanowane",
+  "Roblox terminated or suspended it, so parts of this profile may be missing.": "Roblox usunął je lub zawiesił, więc części tego profilu może brakować.",
+  "{name}'s account is banned": "Konto {name} jest zbanowane",
+  "This account is banned, so your messages may not be seen or answered.": "To konto jest zbanowane, więc Twoje wiadomości mogą pozostać bez odczytania i odpowiedzi."
 }

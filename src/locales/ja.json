@@ -1608,5 +1608,10 @@
   "Hidden by Roblox's filter": "Robloxのフィルターにより非表示",
   "Roblox needs you to read a notice before you can chat again.": "もう一度チャットするには、Robloxからのお知らせを読む必要があります。",
   "Roblox paused your chat until {date}.": "Robloxによりチャットが{date}まで一時停止されています。",
-  "Roblox paused this chat until {date}.": "Robloxによりこのチャットは{date}まで一時停止されています。"
+  "Roblox paused this chat until {date}.": "Robloxによりこのチャットは{date}まで一時停止されています。",
+  "Banned": "BAN済み",
+  "This account is banned": "このアカウントはBANされています",
+  "Roblox terminated or suspended it, so parts of this profile may be missing.": "Robloxにより停止または削除されたため、プロフィールの一部が表示されない場合があります。",
+  "{name}'s account is banned": "{name}さんのアカウントはBANされています",
+  "This account is banned, so your messages may not be seen or answered.": "このアカウントはBANされているため、メッセージが読まれない、または返信がない場合があります。"
 }

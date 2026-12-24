@@ -134,5 +134,8 @@
     "Messages Roblox removed show as not available",
     "Clear reasons when Roblox refuses a display name, bio, nickname, post, outfit or private server name",
     "Clicks near the corner of the screen work again after a notification"
+  ],
+  "1.0.26": [
+    "Banned accounts are marked on profiles, friends, Home and chat"
   ]
 }

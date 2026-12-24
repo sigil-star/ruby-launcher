@@ -169,6 +169,8 @@ input.switch:checked::after { transform: translateX(18px); }
 .headshot { border-radius: 50%; background: var(--surface-2); position: relative; flex: none; }
 .headshot img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 .presence-dot { position: absolute; right: 2%; bottom: 2%; width: 22%; height: 22%; min-width: 9px; min-height: 9px; border-radius: 50%; border: 3px solid var(--bg); }
+.ban-badge { position: absolute; right: 0; bottom: 0; width: 30%; height: 30%; min-width: 13px; min-height: 13px; max-width: 30px; max-height: 30px; border-radius: 50%; background: linear-gradient(-45deg, transparent 42%, #fff 42% 58%, transparent 58%) center / 62% 62% no-repeat, #e5383b; box-shadow: 0 0 0 2px var(--bg); }
+.status-text.banned, .friend-sub.banned { color: var(--danger); }
 .presence-dot.p1 { background: var(--online); }
 .presence-dot.p2 { background: var(--ingame); }
 .presence-dot.p3 { background: var(--studio); }
@@ -1466,8 +1468,11 @@ html.reduce-motion .launch3-bar span.indeterminate { animation: none; width: 100
 .notice.error { background: rgba(247, 75, 75, .12); color: #ff9a9a; }
 
 /* ───────────── Moderation ───────────── */
-.mod-banner { display: flex; align-items: flex-start; gap: 12px; margin: 16px var(--pad) 0; padding: 14px 16px; border-radius: calc(14px * var(--round, 1)); background: rgba(247, 75, 75, .12); border: 1px solid rgba(247, 75, 75, .35); color: #ffd0d0; }
-.mod-banner.warning { background: rgba(246, 136, 2, .12); border-color: rgba(246, 136, 2, .35); color: #ffe0b8; }
+.mod-banner { display: flex; align-items: flex-start; gap: 12px; margin: 16px var(--pad) 0; padding: 14px 16px; border-radius: calc(14px * var(--round, 1)); background: rgba(247, 75, 75, .12); border: 1px solid rgba(247, 75, 75, .35); color: var(--text); }
+.mod-banner > .icon { flex: none; color: var(--danger); }
+.mod-banner.in-page { margin: 16px 0; }
+.mod-banner.warning { background: rgba(246, 136, 2, .12); border-color: rgba(246, 136, 2, .35); }
+.mod-banner.warning > .icon { color: #f68802; }
 .mod-banner.voice { background: var(--surface); border-color: var(--border); color: var(--text); }
 .mod-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
 .mod-actions { display: flex; gap: 8px; align-items: center; flex: none; }

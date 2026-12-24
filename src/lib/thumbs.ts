@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { checkBanned } from "./banned";
 import { rbx } from "./ipc";
 
 /**
@@ -68,6 +69,8 @@ async function flush() {
           if (req) setTimeout(() => enqueue(req.type, req.id, req.size, true), 2500);
           continue;
         }
+        const [type, id] = row.requestId.split(":");
+        if (row.state === "Blocked" && type === "AvatarHeadShot") checkBanned(Number(id));
         publish(row.requestId, row.imageUrl ?? null);
       }
     } catch {

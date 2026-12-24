@@ -1,6 +1,6 @@
 [package]
 name = "ruby-setup"
-version = "1.0.25"
+version = "1.0.26"
 description = "Ruby Launcher Setup"
 authors = ["Ruby Launcher"]
 edition = "2021"

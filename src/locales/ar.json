@@ -1608,5 +1608,10 @@
   "Hidden by Roblox's filter": "أخفاها فلتر Roblox",
   "Roblox needs you to read a notice before you can chat again.": "يطلب Roblox أن تقرأ إشعارًا قبل أن تتمكن من الدردشة مجددًا.",
   "Roblox paused your chat until {date}.": "أوقف Roblox الدردشة لديك مؤقتًا حتى {date}.",
-  "Roblox paused this chat until {date}.": "أوقف Roblox هذه الدردشة مؤقتًا حتى {date}."
+  "Roblox paused this chat until {date}.": "أوقف Roblox هذه الدردشة مؤقتًا حتى {date}.",
+  "Banned": "محظور",
+  "This account is banned": "هذا الحساب محظور",
+  "Roblox terminated or suspended it, so parts of this profile may be missing.": "أنهى Roblox هذا الحساب أو علّقه، لذا قد تكون أجزاء من هذا الملف الشخصي مفقودة.",
+  "{name}'s account is banned": "حساب {name} محظور",
+  "This account is banned, so your messages may not be seen or answered.": "هذا الحساب محظور، لذا قد لا تُقرأ رسائلك أو يُرد عليها."
 }

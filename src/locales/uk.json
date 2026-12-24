@@ -1608,5 +1608,10 @@
   "Hidden by Roblox's filter": "Приховано фільтром Roblox",
   "Roblox needs you to read a notice before you can chat again.": "Щоб знову спілкуватися в чаті, потрібно прочитати сповіщення Roblox.",
   "Roblox paused your chat until {date}.": "Roblox призупинив ваш чат до {date}.",
-  "Roblox paused this chat until {date}.": "Roblox призупинив цей чат до {date}."
+  "Roblox paused this chat until {date}.": "Roblox призупинив цей чат до {date}.",
+  "Banned": "Заблоковано",
+  "This account is banned": "Цей акаунт заблоковано",
+  "Roblox terminated or suspended it, so parts of this profile may be missing.": "Roblox видалив або призупинив його, тому частини профілю може бракувати.",
+  "{name}'s account is banned": "Акаунт {name} заблоковано",
+  "This account is banned, so your messages may not be seen or answered.": "Цей акаунт заблоковано, тому ваші повідомлення можуть лишитися без прочитання й відповіді."
 }

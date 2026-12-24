@@ -1608,5 +1608,10 @@
   "Hidden by Roblox's filter": "Bị bộ lọc của Roblox ẩn",
   "Roblox needs you to read a notice before you can chat again.": "Bạn cần đọc một thông báo của Roblox trước khi có thể trò chuyện lại.",
   "Roblox paused your chat until {date}.": "Roblox đã tạm dừng trò chuyện của bạn đến {date}.",
-  "Roblox paused this chat until {date}.": "Roblox đã tạm dừng cuộc trò chuyện này đến {date}."
+  "Roblox paused this chat until {date}.": "Roblox đã tạm dừng cuộc trò chuyện này đến {date}.",
+  "Banned": "Bị cấm",
+  "This account is banned": "Tài khoản này đã bị cấm",
+  "Roblox terminated or suspended it, so parts of this profile may be missing.": "Roblox đã chấm dứt hoặc đình chỉ tài khoản này nên một số phần của hồ sơ có thể bị thiếu.",
+  "{name}'s account is banned": "Tài khoản của {name} đã bị cấm",
+  "This account is banned, so your messages may not be seen or answered.": "Tài khoản này đã bị cấm nên tin nhắn của bạn có thể không được đọc hoặc trả lời."
 }
